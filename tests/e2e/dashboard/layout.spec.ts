@@ -75,4 +75,21 @@ test.describe('Dashboard layout', () => {
     expect(receptionBox!.y).toBeCloseTo(upcomingBox!.y, 0);
     expect(receptionBox!.x).toBeGreaterThan(upcomingBox!.x + upcomingBox!.width);
   });
+
+  test('splits the bottom bar into three equal tabs at 390px', async ({
+    page,
+    authenticated: _auth,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto('/dashboard');
+
+    const tabs = page.locator('nav.fixed').getByRole('link');
+    await expect(tabs).toHaveText(['卓概況', '入力ソース', '送出友人']);
+    for (const tab of await tabs.all()) {
+      const box = await tab.boundingBox();
+      // flex-1 splits the content box, so the 1px dividers shift widths slightly.
+      expect(Math.abs(box!.width - PHONE.width / 3)).toBeLessThan(2);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+  });
 });

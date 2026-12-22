@@ -23,8 +23,11 @@ test.describe('Dashboard', () => {
 
   test('should show the console rail navigation', async ({ page }) => {
     const rail = page.locator('aside');
-    for (const item of ['概況', '記事', 'ソース', '書籍', '友人', '視聴者', 'アクセスログ', '復習']) {
+    for (const item of ['概況', '記事', 'ソース', '友人', '視聴者', 'アクセスログ']) {
       await expect(rail.getByRole('link', { name: item, exact: true })).toBeVisible();
+    }
+    for (const removed of ['書籍', '復習']) {
+      await expect(rail.getByRole('link', { name: removed, exact: true })).toHaveCount(0);
     }
   });
 

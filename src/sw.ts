@@ -27,23 +27,14 @@ const API_CACHE_NAME = 'api-cache';
 /**
  * Path segments for authenticated, privacy-sensitive management endpoints
  * (M-3). Responses from these must never be written to the Service Worker
- * cache: they contain friend PII, feed tokens, access logs, learning data,
- * the private book library (C-22), viewer accounts (name + login email,
- * D-27), and the caller's own identity (`/auth/me` returns an email in
+ * cache: they contain friend PII, feed tokens, access logs, viewer accounts
+ * (name + login email, D-27), and the caller's own identity (`/auth/me` returns an email in
  * `sub`). They are matched anywhere in the pathname because the backend
  * serves them without an `/api/` prefix (e.g. `/subscribers`,
  * `/tokens/:id`), and may also be reached through an `/api/`-prefixed
  * proxy.
  */
-const SENSITIVE_API_SEGMENTS = [
-  '/subscribers',
-  '/tokens',
-  '/access-logs',
-  '/learning',
-  '/books',
-  '/viewers',
-  '/auth/me',
-];
+const SENSITIVE_API_SEGMENTS = ['/subscribers', '/tokens', '/access-logs', '/viewers', '/auth/me'];
 
 /**
  * True when the request targets a sensitive management endpoint that must not
@@ -136,7 +127,7 @@ try {
       },
       // Strategy 5a: Sensitive management APIs — never cached (M-3).
       // NetworkOnly ensures authenticated PII (friends, tokens, access logs,
-      // learning data) is fetched fresh every time and never persisted to disk.
+      // viewer accounts) is fetched fresh every time and never persisted to disk.
       // Placed before the general api-cache rule so it takes precedence.
       {
         matcher: ({ url }) => isSensitiveApiPath(url.pathname),

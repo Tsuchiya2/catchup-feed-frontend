@@ -42,8 +42,6 @@ const PROTECTED_ROUTES = [
   '/sources',
   '/subscribers',
   '/access-logs',
-  '/books',
-  '/learning',
   '/viewers',
 ];
 

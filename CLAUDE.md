@@ -1,6 +1,6 @@
 # catchup-feed-frontend(pulse ダッシュボード)
 
-Next.js 16(App Router)+ React 19 + TypeScript 6.0 + Tailwind 4 の PWA 運用ダッシュボード。Phase 1〜3 の画面は実装済みで、Vercel(`pulse.catchup-feed.com`)から Pi の backend(`radio.catchup-feed.com`)を叩いて運用中。全体像と規約は親ディレクトリの `CLAUDE.md`、Phase 別設計は `docs/pulse-phase1〜3-design.md` と `docs/decisions.md`、**画面デザインは `design_handoff_catchup_feed_console/README.md`(放送卓)** が正。ここにはリポジトリ固有の事項のみ書く。
+Next.js 16(App Router)+ React 19 + TypeScript 6.0 + Tailwind 4 の PWA 運用ダッシュボード。Vercel(`pulse.catchup-feed.com`)から Pi の backend(`radio.catchup-feed.com`)を叩いて運用中。全体像と規約は親ディレクトリの `CLAUDE.md`、Phase 別設計は `docs/pulse-phase1〜3-design.md` と `docs/decisions.md`、**画面デザインは `design_handoff_catchup_feed_console/README.md`(放送卓)** が正。ここにはリポジトリ固有の事項のみ書く。
 
 ## このリポジトリの約束
 
@@ -19,11 +19,11 @@ Next.js 16(App Router)+ React 19 + TypeScript 6.0 + Tailwind 4 の PWA 運用ダ
 
 ## 画面
 
-`/dashboard`(概況)/ `/articles`(一覧・詳細)/ `/sources` / `/books`(D-25)/ `/subscribers`(+ `/[id]` でトークン発行・失効)/ `/viewers`(D-27)/ `/access-logs` / `/learning`(採点)・`/learning/items`(トラッカー)・`/learning/books`(book_review 対象の進行管理)。ナビ外に `/`・`/login`・`/terms`・`/privacy`。
+`/dashboard`(概況)/ `/articles`(一覧・詳細)/ `/sources` / `/subscribers`(+ `/[id]` でトークン発行・失効)/ `/viewers`(D-27)/ `/access-logs`。ナビ外に `/`・`/login`・`/terms`・`/privacy`。
 
 **トークン発行ダイアログのガードは仕様(D-5)**: 購読 URL は発行時に一度だけ表示、Escape・背景クリックで閉じられない、閉じたら再取得不可(失効+再発行のみ)、失効は不可逆であることを UI で明示。閉じるときに React Query の mutation キャッシュを `reset()` して平文トークンを残さない。
 
-**罪悪感 UI の禁止(Phase 3 §8.2)**: 期日超過の警告色・件数バッジ・ストリークを `/learning` に出さない。「今日は採点するものがありません」を正常系として気持ちよく表示する。
+書籍(`/books`)と復習(`/learning`)の画面は D-50 で廃止した。復活させない。`src/sw.ts` の `SENSITIVE_API_SEGMENTS` に残る `/learning` `/books` は移行中の旧タブ対策で、OPS-1 の後に FE-2 で外す。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

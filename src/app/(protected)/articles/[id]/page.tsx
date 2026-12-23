@@ -22,10 +22,8 @@ import { safeExternalHref } from '@/lib/utils/safeExternalHref';
  * - 前後記事: no adjacency API. Faking it with the list's pagination endpoint
  *   would drag the list's filter and sort state into this page — complexity
  *   out of proportion to the value.
- * - 出題: this one was implementable — `GET /learning/items` already returns
- *   `article_id` / `question` / `stage` / `due_on`. It was dropped by product
- *   decision, not for lack of an API: quizzes belong to `/learning`, and this
- *   page stays a place to read the summary.
+ * - 出題: dropped by product decision, and the quiz feature itself no longer
+ *   exists (D-50).
  *
  * One placeholder is left on purpose: `本文抽出 —` in the footer. The article
  * DTO carries no extracted-body length, but the rest of that line is live data

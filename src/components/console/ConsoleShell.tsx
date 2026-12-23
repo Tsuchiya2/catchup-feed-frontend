@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useAuth, useMe } from '@/hooks/useAuth';
-import { usePendingReviews } from '@/hooks/useLearning';
 import { ConsoleClock } from '@/components/console/ConsoleClock';
 import type { UserRole } from '@/types/api';
 
@@ -14,7 +13,7 @@ import type { UserRole } from '@/types/api';
  *
  * - >= 900px (desk): 214px left rail with 卓/入力/送出 groups
  * - 640–899px: top bar + horizontal tab row (filled selection)
- * - < 640px: top bar + fixed bottom tab bar (4 tabs, 62px, tap >= 44px)
+ * - < 640px: top bar + fixed bottom tab bar (3 tabs, 62px, tap >= 44px)
  *
  * Selection is shown by fill only (light: near-black, dark: cyan) — no
  * underlines, no badges (README Interactions & Behavior).
@@ -37,7 +36,6 @@ const ADMIN_GROUPS: RailGroup[] = [
     items: [
       { name: '記事', href: '/articles' },
       { name: 'ソース', href: '/sources' },
-      { name: '書籍', href: '/books' },
     ],
   },
   {
@@ -46,7 +44,6 @@ const ADMIN_GROUPS: RailGroup[] = [
       { name: '友人', href: '/subscribers' },
       { name: '視聴者', href: '/viewers' },
       { name: 'アクセスログ', href: '/access-logs' },
-      { name: '復習', href: '/learning' },
     ],
   },
 ];
@@ -69,15 +66,11 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { logout } = useAuth();
   const { role } = useMe();
-  // Pending review count feeds the 復習 bottom-tab sublabel (admin only).
-  const { reviews, isLoading: reviewsLoading } = usePendingReviews({
-    enabled: role === 'admin',
-  });
 
   const groups = groupsForRole(role);
   const flatItems = groups.flatMap((g) => g.items);
 
-  // Bottom tabs (< 640px): 卓/入力/送出/復習. A tab lights up when the current
+  // Bottom tabs (< 640px): 卓/入力/送出. A tab lights up when the current
   // path belongs to any route in its group.
   const bottomTabs =
     role === 'viewer'
@@ -88,19 +81,13 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             top: '入力',
             sub: 'ソース',
             href: '/sources',
-            paths: ['/articles', '/sources', '/books'],
+            paths: ['/articles', '/sources'],
           },
           {
             top: '送出',
             sub: '友人',
             href: '/subscribers',
             paths: ['/subscribers', '/viewers', '/access-logs'],
-          },
-          {
-            top: '復習',
-            sub: reviewsLoading ? '—' : `${reviews.length} 問`,
-            href: '/learning',
-            paths: ['/learning'],
           },
         ];
 

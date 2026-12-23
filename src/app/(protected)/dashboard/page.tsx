@@ -22,8 +22,7 @@ import type { SourceKind } from '@/types/api';
  *
  * D-39(1) removed five regions that had displayed a permanent `—` ever since
  * they were built, none of them having an API behind it: the status band's
- * left cluster, the 今朝の構成 / 夜間バッチ / 定着 30日 panels, and the bottom
- * `クイズ在庫 ／ 飽和閾値` `episodes/ ／ 保持` footer.
+ * left cluster, three panels, and the bottom footer.
  *
  * The metric tiles below 900px are the one survivor of that sweep. D-39(4)
  * kept them only because the user's removal list did not name them, and says

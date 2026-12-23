@@ -1,7 +1,7 @@
 # catchup-feed — 運用ダッシュボード (Frontend)
 
 <p align="center">
-  <strong>毎朝10〜15分の音声ラジオ番組をポッドキャストアプリへ配信する、個人向け学習システム「catchup-feed」の運用ダッシュボード</strong>
+  <strong>毎朝10〜15分の音声ラジオ番組をポッドキャストアプリへ配信する、個人向けシステム「catchup-feed」の運用ダッシュボード</strong>
 </p>
 
 <p align="center">
@@ -18,22 +18,20 @@
 
 ## 概要
 
-現行の **catchup-feed** は、初代 catchup-feed(ニュースアグリゲータ)の後継システムです。初代は「配信された記事数」を最適化していましたが、Discord・Slack に流れる要約をすべて読むことは負荷が大きいものでした。そこで本システムが最適化するのは **理解の定着** です。可処分時間が細切れで手も目も塞がっている時間帯(移動中・家事中)に消化できるよう、応答形態を **音声** に変えました。RSS を要約し、毎朝10〜15分のラジオ番組(mp3)を生成し、ポッドキャストアプリ経由で本人と友人に届け、フィードバックを得ます。
+現行の **catchup-feed** は、初代 catchup-feed(ニュースアグリゲータ)の後継システムです。初代は「配信された記事数」を最適化していましたが、Discord・Slack に流れる要約をすべて読むことは負荷が大きいものでした。そこで本システムは、**手と目が塞がった時間に、毎朝のキャッチアップを耳で届ける** ことを目的とします。可処分時間が細切れになりがちな移動中・家事中に消化できるよう、応答形態を **音声** に変えました。RSS を要約し、毎朝10〜15分のラジオ番組(mp3)を生成し、ポッドキャストアプリ経由で本人と友人に届け、フィードバックを得ます。
 
 本リポジトリはそのフロントエンド、すなわち **Next.js 製の PWA 運用ダッシュボード** です。番組の再生 UI ではなく、**運用管理 UI** に特化しています:
 
 - **ソース管理** — クロール対象ソース(RSS / YouTube / ポッドキャスト / ニュースレター)の追加・有効/無効・カテゴリ/言語設定
 - **友人(購読者)/トークン管理** — ポッドキャスト購読トークンの発行・失効。購読 URL は発行時に一度だけ表示
 - **アクセスログ閲覧** — 誰がいつどのエピソードを取得したか。放置(一定期間アクセスなし)の検知
-- **書籍管理** — 書籍 PDF のアップロード・取り込みステータス確認・削除(取り込み本体は Mac の夜間バッチ)
-- **学習ループ** — 復習クイズの採点・理解トラッカー・book_review 対象書籍の進行管理
 - **閲覧者(viewer)管理** — 友人にソース一覧だけを見せる閲覧専用アカウントの発行・無効化
 
 音声番組の生成・配信そのものはバックエンド([catchup-feed-backend](https://github.com/Tsuchiya2/catchup-feed-backend))が担います。本フロントエンドは、そのバックエンドの管理エンドポイントを叩く画面です。
 
 ![Catchup Feed の処理フロー。RSS・YouTube・ポッドキャスト・Web の各ソースから自動収集し、AI が日本語化・要約・台本生成を行い、VOICEVOX で音声化して各プラットフォームへ届ける](docs/images/system-overview.webp)
 
-図のうち本リポジトリが担うのは **左端(何を収集するかの決定)と右端(誰にどう届いたかの確認)**、そして番組で出題されたクイズの採点です。中央の要約・台本生成・音声合成には関与しません。
+図のうち本リポジトリが担うのは **左端(何を収集するかの決定)と右端(誰にどう届いたかの確認)** です。中央の要約・台本生成・音声合成には関与しません。
 
 ### 設計原則
 
@@ -47,13 +45,9 @@
 
 ## 主な画面/機能
 
-| ソース管理 `/sources` | 学習トラッカー `/learning/items` |
-|:--:|:--:|
-| ![ソース管理画面。RSS / YouTube / ポッドキャストのソースが種別ラベル付きで一覧され、行ごとに有効・無効のトグルと編集・削除が並ぶ](docs/images/screenshots/sources.webp) | ![学習トラッカー画面。学習項目ごとに SRS のステージ・出題回数・直近の理解度が並び、任意のタイミングで卒業させられる](docs/images/screenshots/learning-tracker.webp) |
-
-番組で出題されたクイズの採点は `/learning` で行います。受け取るのは ○(わかった)/ △(あいまい)/ ×(忘れた)の3値だけで、次の出題日は backend の SRS が決めます。期日超過の警告色や未消化バッジは意図的に持ちません(Phase 3 §8.2「罪悪感 UI の禁止」)。
-
-<img src="docs/images/screenshots/learning-review.gif" alt="復習画面。番組で出題された設問と解答が表示され、わかった / あいまい / 忘れた の3ボタンで採点する" width="560">
+| ソース管理 `/sources` |
+|:--:|
+| ![ソース管理画面。RSS / YouTube / ポッドキャストのソースが種別ラベル付きで一覧され、行ごとに有効・無効のトグルと編集・削除が並ぶ](docs/images/screenshots/sources.webp) |
 
 ナビゲーション(放送卓デザインの 卓 / 入力 / 送出 の 3 グループ)と各画面。すべて認証後:
 
@@ -62,11 +56,9 @@
 | 卓 | **概況** | `/dashboard` | 明朝の候補(直近クロール記事)と受信状況(友人ごとの最終アクセス・放置検知) |
 | 入力 | **記事** | `/articles`, `/articles/[id]` | 収集済み記事の一覧・検索と、要約の閲覧 |
 | 入力 | **ソース** | `/sources` | クロール対象の CRUD、有効/無効・種別(RSS / YouTube / ポッドキャスト / ニュースレター)・カテゴリ/言語設定 |
-| 入力 | **書籍** | `/books` | 書籍 PDF のアップロード(100MB/冊)・取り込みステータス・削除(D-25) |
 | 送出 | **友人** | `/subscribers`, `/subscribers/[id]` | 購読者の管理と購読トークンの発行・失効。無効化は論理削除 |
 | 送出 | **視聴者** | `/viewers` | 閲覧専用アカウントの作成・有効/無効・削除(D-27) |
 | 送出 | **アクセスログ** | `/access-logs` | 購読者ごとのアクセス概況(放置検知)と時系列ログ。友人単位で絞り込み可 |
-| 送出 | **復習** | `/learning`, `/learning/items`, `/learning/books` | 復習クイズの採点(○△×)、理解トラッカー(ステージ・次回予定日)、book_review 対象書籍の activate / deactivate |
 
 ナビ外: `/`(ランディング)、`/login`、`/terms`、`/privacy`。`viewer` ロールでログインした場合は `/sources`(閲覧のみ)だけが見え、他はサーバー側の `proxy.ts` が遮断します。
 
@@ -216,17 +208,15 @@ src/
 │   │   ├── dashboard/              # 概況
 │   │   ├── articles/               # 記事一覧・詳細
 │   │   ├── sources/                # ソース管理
-│   │   ├── books/                  # 書籍 PDF 管理(D-25)
 │   │   ├── subscribers/            # 友人管理
 │   │   │   └── [id]/               # 友人詳細(トークン発行・失効)
 │   │   ├── viewers/                # 閲覧専用アカウント管理(D-27)
-│   │   ├── access-logs/            # アクセスログ
-│   │   └── learning/               # 学習ループ(採点 / items / books)
+│   │   └── access-logs/            # アクセスログ
 │   └── api/                        # ルートハンドラ(health / readiness / 記事検索)
 ├── components/
 │   ├── console/                    # 放送卓シェル(レール・タブ・時計)
 │   ├── ui/                         # Radix ベースの UI 部品
-│   ├── subscribers/ viewers/ books/ learning/ sources/ access-logs/ articles/
+│   ├── subscribers/ viewers/ sources/ access-logs/ articles/
 │   └── ...
 ├── hooks/                          # TanStack Query フック
 ├── lib/                            # API クライアント・セキュリティユーティリティなど
@@ -251,7 +241,7 @@ src/
 ## 関連
 
 - **[catchup-feed-backend](https://github.com/Tsuchiya2/catchup-feed-backend)** — 音声番組の生成・フィード配信・トークン認証を担う Go バックエンド
-- **[catchup-feed-ai](https://github.com/Tsuchiya2/catchup-feed-ai)** — 文字起こしと書籍 PDF の取り込み(Python、Mac 夜間バッチ)
+- **[catchup-feed-ai](https://github.com/Tsuchiya2/catchup-feed-ai)** — 文字起こし(Python、Mac 夜間バッチ)
 - 設計・要件の正は親リポジトリの `docs/pulse-phase1〜3-design.md` / `docs/decisions.md`、画面デザインは `design_handoff_catchup_feed_console/README.md`
 - 初代 catchup-feed 期の文書は [docs/legacy/](./docs/legacy/README.md) にアーカイブ済み(参照非推奨)
 

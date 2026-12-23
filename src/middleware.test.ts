@@ -738,7 +738,7 @@ describe('Proxy Function - CSRF Protection Integration Tests', () => {
       expect(response.headers.get('location')).toContain('/sources');
     });
 
-    it.each(['/articles', '/subscribers', '/viewers', '/access-logs', '/books', '/learning'])(
+    it.each(['/articles', '/subscribers', '/viewers', '/access-logs'])(
       'redirects a viewer from %s to /sources',
       async (path) => {
         const request = new NextRequest(`http://localhost:3000${path}`, { method: 'GET' });

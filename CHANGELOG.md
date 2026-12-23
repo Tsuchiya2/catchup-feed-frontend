@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.13.10](https://github.com/Tsuchiya2/catchup-feed-frontend/compare/catchup-feed-frontend-v1.13.9...catchup-feed-frontend-v1.13.10) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** upgrade Next.js to 16.4.2 and apply npm audit fixes ([46477fa](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/46477fa498fbec79bb6ea327aaa9b0b39330f74a))
+* **deps:** upgrade Next.js to 16.4.2 and apply npm audit fixes ([1afeb55](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1afeb5515ca9ad5a36c23eb58bcf77fd75f39086))
+* 移行中は /learning と /books を Service Worker のキャッシュ対象外に保つ (D-50) ([5006080](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/5006080a73b2aa8f405e478e73721e29be5f4ca8))
+
+
+### Code Refactoring
+
+* 書籍と復習(学習ループ)の画面・API 呼び出しを撤去 (D-50) ([42bc043](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/42bc043de98653f7462d3a449da2267c01afac18))
+* 書籍と復習の画面を撤去する (D-50) ([1a19c82](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1a19c8211b0c7eb30ad73d6e2b92d6c38044cec5))
+
+
+### Miscellaneous
+
+* **deps:** bump Next.js to 16.4.5 ([e3e852a](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/e3e852a0a73357c1581c2da4c9a6edd190146180))
+* **deps:** bump Next.js to 16.4.5 ([b2227ae](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/b2227aeb01c6bdca412c38b8b446440cae4d9e58))
+* **deps:** bump Node.js runtime to 26 LTS ([1f3d1fa](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1f3d1fab19765f15a3810b8792a87d589acf8d26))
+* **deps:** bump Node.js runtime to 26 LTS ([e5cff18](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/e5cff1813c55ec0fae896561345cccb73861fc02))
+* **deps:** pin Node 26 via engines and bump @types/node to 26 ([02d0be1](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/02d0be12f11b8d8775e13b2ebf0ff43d5a93e16f))
+
 ## [1.13.9](https://github.com/Tsuchiya2/catchup-feed-frontend/compare/catchup-feed-frontend-v1.13.8...catchup-feed-frontend-v1.13.9) (2026-08-26)
 
 

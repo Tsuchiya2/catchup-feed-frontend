@@ -23,7 +23,7 @@ Next.js 16(App Router)+ React 19 + TypeScript 6.0 + Tailwind 4 の PWA 運用ダ
 
 **トークン発行ダイアログのガードは仕様(D-5)**: 購読 URL は発行時に一度だけ表示、Escape・背景クリックで閉じられない、閉じたら再取得不可(失効+再発行のみ)、失効は不可逆であることを UI で明示。閉じるときに React Query の mutation キャッシュを `reset()` して平文トークンを残さない。
 
-書籍(`/books`)と復習(`/learning`)の画面は D-50 で廃止した。復活させない。`src/sw.ts` の `SENSITIVE_API_SEGMENTS` に残る `/learning` `/books` は移行中の旧タブ対策で、OPS-1 の後に FE-2 で外す。
+書籍(`/books`)と復習(`/learning`)の画面は D-50 で廃止した。復活させない。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

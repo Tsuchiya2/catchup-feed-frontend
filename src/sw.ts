@@ -34,18 +34,7 @@ const API_CACHE_NAME = 'api-cache';
  * `/tokens/:id`), and may also be reached through an `/api/`-prefixed
  * proxy.
  */
-const SENSITIVE_API_SEGMENTS = [
-  '/subscribers',
-  '/tokens',
-  '/access-logs',
-  '/viewers',
-  '/auth/me',
-  // D-50 の移行中だけ残す。画面は撤去済みだが、旧画面を開いたままのタブがこれらを
-  // 再取得すると defaultCache の cross-origin ルールで応答がディスクに残るため。
-  // backend の API 撤去が本番に反映されたら(ROADMAP の OPS-1 の後、FE-2 で)外す。
-  '/learning',
-  '/books',
-];
+const SENSITIVE_API_SEGMENTS = ['/subscribers', '/tokens', '/access-logs', '/viewers', '/auth/me'];
 
 /**
  * True when the request targets a sensitive management endpoint that must not

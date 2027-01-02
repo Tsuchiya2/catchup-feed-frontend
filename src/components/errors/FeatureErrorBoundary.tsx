@@ -33,8 +33,8 @@ interface FeatureErrorBoundaryState {
  *
  * @example
  * ```tsx
- * <FeatureErrorBoundary featureName="PWA Install Prompt">
- *   <PWAInstallPrompt />
+ * <FeatureErrorBoundary featureName="AI Summary">
+ *   <AISummaryCard />
  * </FeatureErrorBoundary>
  * ```
  */

@@ -38,15 +38,15 @@ describe('FeatureGate', () => {
 
   describe('rendering with enabled features', () => {
     it('should render children when feature is enabled', () => {
-      appConfig.features.pwa = true;
+      appConfig.features.aiSummary = true;
 
       render(
-        <FeatureGate feature="pwa">
-          <div>PWA Content</div>
+        <FeatureGate feature="aiSummary">
+          <div>AI Content</div>
         </FeatureGate>
       );
 
-      expect(screen.getByText('PWA Content')).toBeInTheDocument();
+      expect(screen.getByText('AI Content')).toBeInTheDocument();
     });
 
     it('should wrap children in error boundary when enabled', () => {
@@ -82,15 +82,15 @@ describe('FeatureGate', () => {
 
   describe('rendering with disabled features', () => {
     it('should not render children when feature is disabled', () => {
-      appConfig.features.pwa = false;
+      appConfig.features.aiSummary = false;
 
       render(
-        <FeatureGate feature="pwa">
-          <div>PWA Content</div>
+        <FeatureGate feature="aiSummary">
+          <div>AI Content</div>
         </FeatureGate>
       );
 
-      expect(screen.queryByText('PWA Content')).not.toBeInTheDocument();
+      expect(screen.queryByText('AI Content')).not.toBeInTheDocument();
     });
 
     it('should not render error boundary when feature is disabled', () => {
@@ -120,16 +120,16 @@ describe('FeatureGate', () => {
 
   describe('fallback rendering', () => {
     it('should render fallback when feature is disabled', () => {
-      appConfig.features.pwa = false;
+      appConfig.features.aiSummary = false;
 
       render(
-        <FeatureGate feature="pwa" fallback={<div>PWA not available</div>}>
-          <div>PWA Content</div>
+        <FeatureGate feature="aiSummary" fallback={<div>AI Summary not available</div>}>
+          <div>AI Content</div>
         </FeatureGate>
       );
 
-      expect(screen.getByText('PWA not available')).toBeInTheDocument();
-      expect(screen.queryByText('PWA Content')).not.toBeInTheDocument();
+      expect(screen.getByText('AI Summary not available')).toBeInTheDocument();
+      expect(screen.queryByText('AI Content')).not.toBeInTheDocument();
     });
 
     it('should not render fallback when feature is enabled', () => {
@@ -180,18 +180,6 @@ describe('FeatureGate', () => {
   });
 
   describe('different feature types', () => {
-    it('should handle pwa feature', () => {
-      appConfig.features.pwa = true;
-
-      render(
-        <FeatureGate feature="pwa">
-          <div>PWA Component</div>
-        </FeatureGate>
-      );
-
-      expect(screen.getByText('PWA Component')).toBeInTheDocument();
-    });
-
     it('should handle darkMode feature', () => {
       appConfig.features.darkMode = true;
 
@@ -219,26 +207,26 @@ describe('FeatureGate', () => {
 
   describe('dynamic feature toggling', () => {
     it('should reflect feature flag changes', () => {
-      appConfig.features.pwa = false;
+      appConfig.features.aiSummary = false;
 
       const { rerender } = render(
-        <FeatureGate feature="pwa">
-          <div>PWA Content</div>
+        <FeatureGate feature="aiSummary">
+          <div>AI Content</div>
         </FeatureGate>
       );
 
-      expect(screen.queryByText('PWA Content')).not.toBeInTheDocument();
+      expect(screen.queryByText('AI Content')).not.toBeInTheDocument();
 
       // Enable feature
-      appConfig.features.pwa = true;
+      appConfig.features.aiSummary = true;
 
       rerender(
-        <FeatureGate feature="pwa">
-          <div>PWA Content</div>
+        <FeatureGate feature="aiSummary">
+          <div>AI Content</div>
         </FeatureGate>
       );
 
-      expect(screen.getByText('PWA Content')).toBeInTheDocument();
+      expect(screen.getByText('AI Content')).toBeInTheDocument();
     });
 
     it('should switch to fallback when feature is disabled', () => {
@@ -268,10 +256,10 @@ describe('FeatureGate', () => {
 
   describe('nested children', () => {
     it('should render nested components when enabled', () => {
-      appConfig.features.pwa = true;
+      appConfig.features.aiSummary = true;
 
       render(
-        <FeatureGate feature="pwa">
+        <FeatureGate feature="aiSummary">
           <div>
             <header>Header</header>
             <main>Main Content</main>
@@ -306,29 +294,29 @@ describe('FeatureGate', () => {
 
   describe('error boundary integration', () => {
     it('should pass feature name to error boundary', () => {
-      appConfig.features.pwa = true;
+      appConfig.features.aiSummary = true;
 
       render(
-        <FeatureGate feature="pwa">
+        <FeatureGate feature="aiSummary">
           <div>Content</div>
         </FeatureGate>
       );
 
       const errorBoundary = screen.getByTestId('error-boundary');
-      expect(errorBoundary).toHaveAttribute('data-feature', 'pwa');
+      expect(errorBoundary).toHaveAttribute('data-feature', 'aiSummary');
     });
 
     it('should wrap different features with their names', () => {
-      appConfig.features.aiSummary = true;
+      appConfig.features.darkMode = true;
 
       render(
-        <FeatureGate feature="aiSummary">
-          <div>AI Content</div>
+        <FeatureGate feature="darkMode">
+          <div>Dark Mode Content</div>
         </FeatureGate>
       );
 
       const errorBoundary = screen.getByTestId('error-boundary');
-      expect(errorBoundary).toHaveAttribute('data-feature', 'aiSummary');
+      expect(errorBoundary).toHaveAttribute('data-feature', 'darkMode');
     });
   });
 });

@@ -22,8 +22,8 @@ export type FeatureName = keyof FeatureFlags;
  *
  * @example
  * ```typescript
- * if (isFeatureEnabled('pwa')) {
- *   // Render PWA-specific components
+ * if (isFeatureEnabled('aiSummary')) {
+ *   // Render AI summary components
  * }
  * ```
  */
@@ -39,7 +39,7 @@ export function isFeatureEnabled(featureName: FeatureName): boolean {
  * @example
  * ```typescript
  * const flags = getFeatureFlags();
- * console.log('PWA enabled:', flags.pwa);
+ * console.log('AI summary enabled:', flags.aiSummary);
  * console.log('Dark mode enabled:', flags.darkMode);
  * ```
  */

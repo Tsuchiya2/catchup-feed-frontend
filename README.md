@@ -177,7 +177,6 @@ npm run generate:api -- http://localhost:8080/swagger/doc.json
 | `NEXT_PUBLIC_API_RETRY_DELAY` | `1000` | リトライ間隔(ms) |
 | `NEXT_PUBLIC_APP_NAME` / `NEXT_PUBLIC_APP_SHORT_NAME` | — | アプリ名(メタデータ / PWA マニフェスト) |
 | `NEXT_PUBLIC_APP_URL` | — | 公開 URL(メタデータ / OGP) |
-| `NEXT_PUBLIC_FEATURE_PWA` | `false` | PWA 機能フラグ |
 | `NEXT_PUBLIC_FEATURE_DARK_MODE` | `true` | ダークモード(OS 設定に追従。手動トグルは持たない) |
 | `NEXT_PUBLIC_LOG_LEVEL` / `NEXT_PUBLIC_LOG_FORMAT` | `debug` / `pretty` | ロギング |
 

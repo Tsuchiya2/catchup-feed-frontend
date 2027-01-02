@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
-import { TEST_CREDENTIALS } from '../support/auth';
+import { AUTH_TOKEN_KEY, TEST_CREDENTIALS } from '../support/auth';
+import { MOCK_API_URL, corsHeaders, fulfillJsonError } from '../support/api-mock';
 
 /** Neither field name nor value may appear in the URL (path, query or hash). */
 function expectNoCredentialsInUrl(url: string, password: string = TEST_CREDENTIALS.password) {
@@ -13,6 +14,11 @@ function expectNoCredentialsInUrl(url: string, password: string = TEST_CREDENTIA
 async function fillCredentials(page: Page) {
   await page.getByLabel('メールアドレス').fill(TEST_CREDENTIALS.email);
   await page.getByLabel('パスワード').fill(TEST_CREDENTIALS.password);
+}
+
+/** The form's own error; Next.js also renders a role="alert" route announcer. */
+function loginError(page: Page) {
+  return page.locator('form').getByRole('alert');
 }
 
 test.describe('Login Flow', () => {
@@ -61,33 +67,98 @@ test.describe('Login Flow', () => {
     await expect(page.getByRole('heading', { name: '明朝の候補' })).toBeVisible();
   });
 
-  test('should stay unauthenticated on invalid credentials', async ({ page }) => {
+  test('should explain rejected credentials and allow another attempt', async ({ page }) => {
     await page.goto('/login');
 
     await page.getByLabel('メールアドレス').fill(TEST_CREDENTIALS.email);
     await page.getByLabel('パスワード').fill('wrong-password');
 
-    // The API client reacts to the 401 by clearing tokens and reloading
-    // /login, so the user remains on the login page, unauthenticated.
-    // Wait for that reload: the page already looks like /login before it, and
-    // a goto() issued while it is in flight is aborted (net::ERR_ABORTED).
+    // A reload would drop the message, so count document loads from here on.
+    const navigations: string[] = [];
+    page.on('request', (req) => {
+      if (req.isNavigationRequest()) navigations.push(req.url());
+    });
     // The 401 proves the app sent the request; a native form submit would also
     // end on /login.
     const rejected = page.waitForResponse(
       (res) => new URL(res.url()).pathname === '/auth/token' && res.request().method() === 'POST'
     );
-    const reloaded = page.waitForEvent('load');
     await page.getByRole('button', { name: 'ログイン' }).click();
     expect((await rejected).status()).toBe(401);
-    await reloaded;
 
+    await expect(loginError(page)).toHaveText('メールアドレスまたはパスワードが正しくありません。');
+    await expect(page.getByLabel('メールアドレス')).toHaveValue(TEST_CREDENTIALS.email);
+    await expect(page.getByRole('button', { name: 'ログイン' })).toBeEnabled();
     await expect(page).toHaveURL(/\/login/);
     expectNoCredentialsInUrl(page.url(), 'wrong-password');
-    await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible();
+    expect(navigations).toEqual([]);
 
-    // Protected routes are still inaccessible
+    await page.getByLabel('パスワード').fill(TEST_CREDENTIALS.password);
+    await page.getByRole('button', { name: 'ログイン' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+  });
+
+  test('should stay unauthenticated after rejected credentials', async ({ page }) => {
+    await page.goto('/login');
+
+    await page.getByLabel('メールアドレス').fill(TEST_CREDENTIALS.email);
+    await page.getByLabel('パスワード').fill('wrong-password');
+    await page.getByRole('button', { name: 'ログイン' }).click();
+    await expect(loginError(page)).toBeVisible();
+
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  for (const { status, body, message } of [
+    { status: 429, body: 'Too Many Requests\n', message: /試行回数が上限に達しました/ },
+    { status: 500, body: 'token generation failed\n', message: /サーバーで問題が発生しました/ },
+  ]) {
+    test(`should explain a ${status} without retrying`, async ({ page }) => {
+      let attempts = 0;
+      await page.route(`${MOCK_API_URL}/auth/token`, async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        attempts += 1;
+        await route.fulfill({
+          status,
+          contentType: 'text/plain; charset=utf-8',
+          headers: corsHeaders(route),
+          body,
+        });
+      });
+      await page.goto('/login');
+      await fillCredentials(page);
+      await page.getByRole('button', { name: 'ログイン' }).click();
+
+      await expect(loginError(page)).toHaveText(message);
+      expect(attempts).toBe(1);
+    });
+  }
+
+  test('should explain that the server is unreachable', async ({ page }) => {
+    await page.route(`${MOCK_API_URL}/auth/token`, (route) => route.abort());
+    await page.goto('/login');
+    await fillCredentials(page);
+    await page.getByRole('button', { name: 'ログイン' }).click();
+
+    await expect(loginError(page)).toHaveText(/サーバーに接続できませんでした/);
+  });
+
+  test('should send an expired session back to login', async ({
+    page,
+    authenticated: _authenticated,
+  }) => {
+    // The page itself is served, then the session ends: the API answers 401 and
+    // the cookie is gone.
+    await page.route(`${MOCK_API_URL}/**`, async (route) => {
+      await page.context().clearCookies({ name: AUTH_TOKEN_KEY });
+      await fulfillJsonError(route, 401, { error: 'unauthorized' });
+    });
+    await page.goto('/dashboard');
+
+    // No `?redirect=`: the API client navigated, not the proxy.
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible();
   });
 
   test('should redirect unauthenticated access to a protected route to login', async ({ page }) => {

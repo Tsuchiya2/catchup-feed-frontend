@@ -22,7 +22,8 @@ import type { LoginRequest, LoginResponse, Me } from '@/types/api';
  * @param email - User email address
  * @param password - User password
  * @returns Promise resolving to the login response
- * @throws {ApiError} When login fails (invalid credentials, server error)
+ * @throws {ApiError} When login fails (401 invalid credentials, 429 rate limit, 5xx)
+ * @throws {NetworkError | TimeoutError} When the backend cannot be reached
  */
 export async function login(email: string, password: string): Promise<LoginResponse> {
   const requestBody: LoginRequest = {
@@ -31,7 +32,10 @@ export async function login(email: string, password: string): Promise<LoginRespo
   };
 
   const response = await apiClient.post<LoginResponse>('/auth/token', requestBody, {
-    requiresAuth: false, // Login endpoint doesn't require authentication
+    requiresAuth: false, // A 401 here means wrong credentials, not an expired session
+    // Automatic retries would hide the reason for up to two minutes and use up
+    // the backend's limit of 5 attempts per minute. The user retries instead.
+    retry: false,
   });
 
   return response;

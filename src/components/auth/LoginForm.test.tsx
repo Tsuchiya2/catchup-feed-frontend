@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
+import { ApiError, NetworkError, TimeoutError } from '@/lib/api/errors';
 import { LoginForm } from './LoginForm';
 
 // Mock Next.js router
@@ -221,7 +222,7 @@ describe('LoginForm Integration Tests', () => {
       const user = userEvent.setup();
       const mockOnLogin = vi
         .fn()
-        .mockRejectedValueOnce(new Error('Invalid credentials'))
+        .mockRejectedValueOnce(new ApiError('unauthorized', 401))
         .mockResolvedValueOnce(undefined);
 
       render(<LoginForm onLogin={mockOnLogin} />);
@@ -237,7 +238,9 @@ describe('LoginForm Integration Tests', () => {
 
       // Assert - Error shown
       await waitFor(() => {
-        expect(screen.getByText(/invalid credentials/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(/メールアドレスまたはパスワードが正しくありません/)
+        ).toBeInTheDocument();
       });
 
       // Act - Second attempt (success)
@@ -249,7 +252,9 @@ describe('LoginForm Integration Tests', () => {
 
       // Assert - Error cleared
       await waitFor(() => {
-        expect(screen.queryByText(/invalid credentials/i)).not.toBeInTheDocument();
+        expect(
+          screen.queryByText(/メールアドレスまたはパスワードが正しくありません/)
+        ).not.toBeInTheDocument();
       });
     });
   });
@@ -258,7 +263,7 @@ describe('LoginForm Integration Tests', () => {
     it('should display error message on login failure', async () => {
       // Arrange
       const user = userEvent.setup();
-      const mockOnLogin = vi.fn().mockRejectedValue(new Error('Invalid credentials'));
+      const mockOnLogin = vi.fn().mockRejectedValue(new ApiError('unauthorized', 401));
       render(<LoginForm onLogin={mockOnLogin} />);
 
       // Act
@@ -272,8 +277,54 @@ describe('LoginForm Integration Tests', () => {
 
       // Assert
       await waitFor(() => {
-        expect(screen.getByText(/invalid credentials/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(/メールアドレスまたはパスワードが正しくありません/)
+        ).toBeInTheDocument();
       });
+    });
+
+    it.each([
+      [
+        'wrong credentials',
+        new ApiError('Request failed with status 401', 401),
+        'メールアドレスまたはパスワードが正しくありません。',
+      ],
+      [
+        'rate limit',
+        new ApiError('Request failed with status 429', 429),
+        'ログインの試行回数が上限に達しました。1分ほど待ってから、もう一度お試しください。',
+      ],
+      [
+        'server error',
+        new ApiError('Request failed with status 500', 500),
+        'サーバーで問題が発生しました。時間をおいて、もう一度お試しください。',
+      ],
+      [
+        'network failure',
+        new NetworkError('Failed to connect'),
+        'サーバーに接続できませんでした。通信環境を確認するか、時間をおいてもう一度お試しください。',
+      ],
+      [
+        'timeout',
+        new TimeoutError('timed out'),
+        'サーバーに接続できませんでした。通信環境を確認するか、時間をおいてもう一度お試しください。',
+      ],
+      [
+        'anything else',
+        new ApiError('invalid request', 400),
+        'ログインに失敗しました。もう一度お試しください。',
+      ],
+    ])('should explain %s and keep the typed values', async (_case, error, message) => {
+      const user = userEvent.setup();
+      render(<LoginForm onLogin={vi.fn().mockRejectedValue(error)} />);
+
+      await user.type(screen.getByLabelText('メールアドレス'), 'test@example.com');
+      await user.type(screen.getByLabelText('パスワード'), 'wrongpassword');
+      await user.click(screen.getByRole('button', { name: 'ログイン' }));
+
+      expect((await screen.findByRole('alert')).textContent).toBe(message);
+      expect(screen.getByLabelText('メールアドレス')).toHaveValue('test@example.com');
+      expect(screen.getByLabelText('パスワード')).toHaveValue('wrongpassword');
     });
 
     it('should display generic error for non-Error objects', async () => {
@@ -316,7 +367,7 @@ describe('LoginForm Integration Tests', () => {
 
       // Assert
       await waitFor(() => {
-        expect(screen.getByText(/login failed/i)).toBeInTheDocument();
+        expect(screen.getByText(/ログインに失敗しました/)).toBeInTheDocument();
       });
 
       expect(mockPush).not.toHaveBeenCalled();

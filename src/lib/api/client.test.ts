@@ -145,6 +145,22 @@ describe('ApiClient', () => {
       expect(window.location.href).toBe('/login');
     });
 
+    it('should report a 401 to the caller without navigating when requiresAuth is false', async () => {
+      // POST /auth/token replies in plain text (http.Error)
+      const clearCsrfTokenSpy = vi.spyOn(CsrfTokenManager, 'clearCsrfToken');
+      global.fetch = vi.fn().mockResolvedValue(new Response('unauthorized\n', { status: 401 }));
+
+      const error = await apiClient
+        .post('/auth/token', { email: 'a@example.com' }, { requiresAuth: false })
+        .catch((e: ApiError) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toHaveProperty('status', 401);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(clearCsrfTokenSpy).not.toHaveBeenCalled();
+      expect(window.location.href).toBe('');
+    });
+
     it('should handle 404 error', async () => {
       // Arrange
       global.fetch = vi.fn().mockResolvedValue({

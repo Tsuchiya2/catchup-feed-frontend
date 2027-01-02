@@ -18,7 +18,7 @@ describe('Auth API Endpoints', () => {
   });
 
   describe('login', () => {
-    it('calls POST /auth/token with credentials and requiresAuth: false', async () => {
+    it('calls POST /auth/token once, without session handling', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({ token: 'jwt-abc' });
 
       const result = await login('admin@example.com', 'secret');
@@ -26,7 +26,7 @@ describe('Auth API Endpoints', () => {
       expect(apiClient.post).toHaveBeenCalledWith(
         '/auth/token',
         { email: 'admin@example.com', password: 'secret' },
-        { requiresAuth: false }
+        { requiresAuth: false, retry: false }
       );
       expect(result).toEqual({ token: 'jwt-abc' });
     });

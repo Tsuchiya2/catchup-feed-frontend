@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../support/test';
 
 /**
@@ -22,6 +23,33 @@ const PANEL_GAP_PX = 26;
 /** iPhone 14/15 logical viewport — the primary reading device (CLAUDE.md). */
 const PHONE = { width: 390, height: 844 };
 
+/**
+ * Measure both panels in one evaluate, after their data has arrived.
+ *
+ * The placeholder rows are 49px and the article rows 49.25px. Two separate
+ * `boundingBox()` calls could see the three rows change in between, which read
+ * as a 26.75px gap although the rendered gap is 26px before and after.
+ */
+async function measurePanels(page: Page) {
+  const panel = (name: string) =>
+    page.locator('section').filter({ has: page.getByRole('heading', { name }) });
+  const upcoming = panel('明朝の候補');
+  const reception = panel('受信状況');
+
+  await expect(upcoming.locator('a[href^="/articles/"]')).toHaveCount(3);
+  await expect(reception.getByText('Alice')).toBeVisible();
+
+  // `or()` matches in document order: 明朝の候補 first.
+  const boxes = await upcoming.or(reception).evaluateAll((panels) =>
+    panels.map((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    })
+  );
+  expect(boxes).toHaveLength(2);
+  return { upcoming: boxes[0], reception: boxes[1] };
+}
+
 test.describe('Dashboard layout', () => {
   test('separates the stacked panels by exactly the grid gap at 390px', async ({
     page,
@@ -30,25 +58,12 @@ test.describe('Dashboard layout', () => {
     await page.setViewportSize(PHONE);
     await page.goto('/dashboard');
 
-    const upcoming = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: '明朝の候補' }) });
-    const reception = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: '受信状況' }) });
-
-    await expect(upcoming).toBeVisible();
-    await expect(reception).toBeVisible();
-
-    const upcomingBox = await upcoming.boundingBox();
-    const receptionBox = await reception.boundingBox();
-    expect(upcomingBox).not.toBeNull();
-    expect(receptionBox).not.toBeNull();
+    const { upcoming, reception } = await measurePanels(page);
 
     // Single column at this width, so 受信状況 sits below 明朝の候補.
-    expect(receptionBox!.y).toBeGreaterThan(upcomingBox!.y);
+    expect(reception.y).toBeGreaterThan(upcoming.y);
 
-    const gap = receptionBox!.y - (upcomingBox!.y + upcomingBox!.height);
+    const gap = reception.y - (upcoming.y + upcoming.height);
     // Precision 0 = within half a pixel, so sub-pixel layout rounding cannot
     // flake the test while a stretched row (was 122.88px) still fails loudly.
     expect(gap).toBeCloseTo(PANEL_GAP_PX, 0);
@@ -58,22 +73,12 @@ test.describe('Dashboard layout', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/dashboard');
 
-    const upcoming = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: '明朝の候補' }) });
-    const reception = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: '受信状況' }) });
-
-    const upcomingBox = await upcoming.boundingBox();
-    const receptionBox = await reception.boundingBox();
-    expect(upcomingBox).not.toBeNull();
-    expect(receptionBox).not.toBeNull();
+    const { upcoming, reception } = await measurePanels(page);
 
     // Two columns: the panels share a top edge instead of stacking. This is
     // the half `desk:flex-1` must not change.
-    expect(receptionBox!.y).toBeCloseTo(upcomingBox!.y, 0);
-    expect(receptionBox!.x).toBeGreaterThan(upcomingBox!.x + upcomingBox!.width);
+    expect(reception.y).toBeCloseTo(upcoming.y, 0);
+    expect(reception.x).toBeGreaterThan(upcoming.x + upcoming.width);
   });
 
   test('splits the bottom bar into three equal tabs at 390px', async ({

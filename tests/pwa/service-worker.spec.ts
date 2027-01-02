@@ -68,39 +68,40 @@ test('ログイン画面を開くだけで登録され、静的ファイルを�
   expect(worker).toBe(`${baseURL}/sw.js`);
 });
 
-test('開いた画面はオフラインでも表示でき、機微 API の応答はどのキャッシュにも残らない', async ({
+test('機微 API の応答はどのキャッシュにも残らない', async ({ page, context }) => {
+  // 成功応答でないとそもそもキャッシュされず、検査にならない。
+  await context.route(`${MOCK_API_URL}/**`, (route) =>
+    route.fulfill({ json: [], headers: corsHeaders(route) })
+  );
+  await page.goto('/login');
+  await waitForServiceWorker(page);
+
+  // /sources は対照。これが残ることで、応答が Service Worker を通ったと分かる。
+  await page.evaluate(
+    async (urls) => {
+      for (const url of urls) await (await fetch(url, { credentials: 'include' })).text();
+    },
+    [...SENSITIVE_API_SEGMENTS, '/sources'].map((segment) => `${MOCK_API_URL}${segment}`)
+  );
+
+  await expect
+    .poll(async () =>
+      Object.values(await readCaches(page))
+        .flat()
+        .filter((url) => url.startsWith(MOCK_API_URL))
+    )
+    .toEqual([`${MOCK_API_URL}/sources`]);
+});
+
+test('一度開いた画面はオフラインでも表示できる', async ({
   page,
   context,
   authenticated: _authenticated,
 }) => {
-  // ApiMock に無い API。成功応答でないとそもそもキャッシュされず、検査にならない。
-  await context.route(`${MOCK_API_URL}/viewers`, (route) =>
-    route.fulfill({ json: [], headers: corsHeaders(route) })
-  );
-
-  await page.goto('/dashboard');
+  await page.goto('/login');
   await waitForServiceWorker(page);
-
-  const succeeded: string[] = [];
-  page.on('response', (response) => {
-    if (response.fromServiceWorker() && response.ok() && response.url().startsWith(MOCK_API_URL)) {
-      succeeded.push(new URL(response.url()).pathname);
-    }
-  });
-  for (const path of ['/subscribers/1', '/subscribers', '/access-logs', '/viewers', '/dashboard']) {
-    await page.goto(path);
-    await page.waitForLoadState('networkidle');
-  }
-
-  const cached = Object.values(await readCaches(page))
-    .flat()
-    .filter((url) => url.startsWith(MOCK_API_URL))
-    .map((url) => new URL(url).pathname);
-  for (const segment of SENSITIVE_API_SEGMENTS) {
-    // Service Worker を通って成功したのに、残っていないこと。
-    expect(succeeded.filter((path) => path.includes(segment))).not.toEqual([]);
-    expect(cached.filter((path) => path.includes(segment))).toEqual([]);
-  }
+  await page.goto('/dashboard');
+  await page.waitForLoadState('networkidle');
 
   await context.setOffline(true);
   await page.reload();

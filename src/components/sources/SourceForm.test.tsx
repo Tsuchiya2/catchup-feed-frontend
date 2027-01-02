@@ -580,7 +580,7 @@ describe('SourceForm', () => {
       });
     });
 
-    it('compares with the values from when the form opened, not a refetched initialData', async () => {
+    it('reports only the edited fields, even when initialData is refetched', async () => {
       const user = userEvent.setup();
       const opened: SourceFormData = {
         kind: 'rss',

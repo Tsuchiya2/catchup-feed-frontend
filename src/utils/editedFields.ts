@@ -1,19 +1,20 @@
 /**
- * The submitted values of the fields the user actually changed.
+ * The submitted values of the fields the user edited.
  *
  * A form keeps the values from when it opened. Saving the untouched ones would
  * overwrite whatever was changed elsewhere in the meantime.
  *
- * @param initial - Form values when the form opened
- * @param current - Form values now
- * @param submitted - `current` as it will be sent (e.g. trimmed)
+ * `edited` holds every field the user touched, including one set back to its
+ * original value: an earlier save may have been applied with only its response
+ * lost, so that value still has to be sent.
  */
-export function pickEdited<T extends object>(initial: T, current: T, submitted: T): Partial<T> {
-  const edited: Partial<T> = {};
-  for (const key of Object.keys(submitted) as (keyof T)[]) {
-    if (current[key] !== initial[key]) {
-      edited[key] = submitted[key];
-    }
+export function pickEdited<T extends object>(
+  submitted: T,
+  edited: ReadonlySet<keyof T>
+): Partial<T> {
+  const picked: Partial<T> = {};
+  for (const key of edited) {
+    picked[key] = submitted[key];
   }
-  return edited;
+  return picked;
 }

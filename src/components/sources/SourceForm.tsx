@@ -108,9 +108,10 @@ export function SourceForm({
   error,
   onCancel,
 }: SourceFormProps) {
-  // Kept as it was on open: `initialData` may be refetched while the form is open.
-  const [openedWith] = React.useState<SourceFormData>(initialData || defaultFormData);
-  const [formData, setFormData] = React.useState<SourceFormData>(openedWith);
+  const [formData, setFormData] = React.useState<SourceFormData>(initialData || defaultFormData);
+  const [editedFields, setEditedFields] = React.useState<ReadonlySet<keyof SourceFormData>>(
+    new Set()
+  );
   const [errors, setErrors] = React.useState<SourceFormErrors>({});
 
   /**
@@ -141,6 +142,7 @@ export function SourceForm({
    */
   const handleChange = (field: TextField, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setEditedFields((prev) => new Set(prev).add(field));
   };
 
   /**
@@ -148,6 +150,7 @@ export function SourceForm({
    */
   const handleKindChange = (kind: SourceKind) => {
     setFormData((prev) => ({ ...prev, kind }));
+    setEditedFields((prev) => new Set(prev).add('kind'));
   };
 
   /**
@@ -188,7 +191,7 @@ export function SourceForm({
       lang: formData.lang.trim(),
       kind: formData.kind,
     };
-    await onSubmit(submitted, pickEdited(openedWith, formData, submitted));
+    await onSubmit(submitted, pickEdited(submitted, editedFields));
   };
 
   // Submit button text based on mode

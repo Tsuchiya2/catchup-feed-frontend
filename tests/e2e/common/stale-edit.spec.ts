@@ -3,6 +3,7 @@
  * 利用者が編集した項目だけが変わる。
  */
 import { corsHeaders, MOCK_API_URL } from '../support/api-mock';
+import { loseFirstWriteResponse } from '../support/lost-response';
 import { expect, test } from '../support/test';
 
 test.describe('別の端末で変更された項目', () => {
@@ -56,6 +57,27 @@ test.describe('別の端末で変更された項目', () => {
       });
     });
   }
+
+  test('応答だけが失われた保存の後に元の値へ戻すと、元の値が保存される', async ({
+    page,
+    context,
+    api,
+  }) => {
+    await loseFirstWriteResponse(context, () => {
+      api.sources[0].name = 'Mistake';
+    });
+    await page.goto('/sources');
+    await page.getByRole('button', { name: 'ソースを編集: Go Blog' }).click();
+    await page.getByTestId('source-name-input').fill('Mistake');
+    await page.getByTestId('source-save-button').click();
+    await expect(page.getByTestId('source-edit-dialog').getByRole('alert')).toBeVisible();
+
+    await page.getByTestId('source-name-input').fill('Go Blog');
+    await page.getByTestId('source-save-button').click();
+
+    await expect(page.getByTestId('source-edit-dialog')).toHaveCount(0);
+    expect(api.sources[0].name).toBe('Go Blog');
+  });
 
   test('友人のメモを空にして保存すると消える', async ({ page, api }) => {
     api.subscribers[0].note = 'old note';

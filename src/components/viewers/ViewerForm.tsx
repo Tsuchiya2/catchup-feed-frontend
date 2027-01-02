@@ -54,13 +54,15 @@ export function ViewerForm({
   error,
   onCancel,
 }: ViewerFormProps) {
-  // Kept as it was on open: `initialData` may be refetched while the form is open.
-  const [openedWith] = React.useState<ViewerFormData>(initialData || defaultFormData);
-  const [formData, setFormData] = React.useState<ViewerFormData>(openedWith);
+  const [formData, setFormData] = React.useState<ViewerFormData>(initialData || defaultFormData);
+  const [editedFields, setEditedFields] = React.useState<ReadonlySet<keyof ViewerFormData>>(
+    new Set()
+  );
   const [errors, setErrors] = React.useState<ViewerFormErrors>({});
 
   const handleChange = (field: keyof ViewerFormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setEditedFields((prev) => new Set(prev).add(field));
   };
 
   const handleBlur = (field: keyof ViewerFormData) => {
@@ -84,7 +86,7 @@ export function ViewerForm({
       // Password is never trimmed: leading/trailing spaces are legal.
       password: formData.password,
     };
-    await onSubmit(submitted, pickEdited(openedWith, formData, submitted));
+    await onSubmit(submitted, pickEdited(submitted, editedFields));
   };
 
   const submitButtonText = mode === 'create' ? '追加する' : '保存する';

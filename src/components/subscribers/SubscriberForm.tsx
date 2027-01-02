@@ -54,13 +54,17 @@ export function SubscriberForm({
   error,
   onCancel,
 }: SubscriberFormProps) {
-  // Kept as it was on open: `initialData` may be refetched while the form is open.
-  const [openedWith] = React.useState<SubscriberFormData>(initialData || defaultFormData);
-  const [formData, setFormData] = React.useState<SubscriberFormData>(openedWith);
+  const [formData, setFormData] = React.useState<SubscriberFormData>(
+    initialData || defaultFormData
+  );
+  const [editedFields, setEditedFields] = React.useState<ReadonlySet<keyof SubscriberFormData>>(
+    new Set()
+  );
   const [errors, setErrors] = React.useState<SubscriberFormErrors>({});
 
   const handleChange = (field: keyof SubscriberFormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setEditedFields((prev) => new Set(prev).add(field));
   };
 
   const handleBlur = (field: keyof SubscriberFormData) => {
@@ -83,7 +87,7 @@ export function SubscriberForm({
       email: formData.email.trim(),
       note: formData.note.trim(),
     };
-    await onSubmit(submitted, pickEdited(openedWith, formData, submitted));
+    await onSubmit(submitted, pickEdited(submitted, editedFields));
   };
 
   const submitButtonText = mode === 'create' ? '追加する' : '保存する';

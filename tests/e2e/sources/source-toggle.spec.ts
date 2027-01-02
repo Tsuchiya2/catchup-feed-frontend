@@ -68,3 +68,35 @@ for (const path of ['/sources', '/sources?keyword=go']) {
     await expect(toggle).toBeChecked();
   });
 }
+
+test('続けて切り替えた先の1つが失敗しても、もう1つの表示は戻らない', async ({
+  page,
+  authenticated: _authenticated,
+}) => {
+  await page.goto('/sources');
+  const first = toggleOf(page, 'Go Blog');
+  const second = toggleOf(page, 'Hacker News');
+  await expect(second).toBeChecked();
+  const states = await recordStates(page, 'Hacker News');
+
+  let failFirst = () => {};
+  await page.route(`${MOCK_API_URL}/sources/*`, async (route) => {
+    if (route.request().method() !== 'PUT' || !route.request().url().endsWith('/1')) {
+      return route.fallback();
+    }
+    await new Promise<void>((resolve) => (failFirst = resolve));
+    return route.abort('connectionreset');
+  });
+
+  await first.click();
+  await expect(first).toBeDisabled();
+  await second.click();
+  await expect(second).toBeEnabled();
+  await page.waitForTimeout(300);
+
+  failFirst();
+  await expect(first).toBeEnabled();
+  await expect(first).toBeChecked();
+  await page.waitForTimeout(500);
+  expect(await states()).toEqual(['false']);
+});

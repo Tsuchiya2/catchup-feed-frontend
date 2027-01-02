@@ -61,7 +61,7 @@ describe('Subscribers API Endpoints', () => {
 
       const result = await getSubscriber(1);
 
-      expect(apiClient.get).toHaveBeenCalledWith('/subscribers/1');
+      expect(apiClient.get).toHaveBeenCalledWith('/subscribers/1', {});
       expect(result).toEqual(mockSubscriber);
     });
   });

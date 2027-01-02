@@ -2,10 +2,10 @@
  * Source Data Transformation Utilities
  *
  * Functions for transforming source data between different formats
- * (API response, form data, update input).
+ * (API response, form data).
  */
 
-import type { Source, SourceFormData, UpdateSourceInput } from '@/types/api';
+import type { Source, SourceFormData } from '@/types/api';
 
 /**
  * Converts a Source from API (snake_case) to SourceFormData for forms (camelCase).
@@ -37,45 +37,5 @@ export function sourceToFormData(source: Source): SourceFormData {
     lang: source.lang,
     // Sources fetched from a pre-Phase 2 backend may omit kind (= rss).
     kind: source.kind ?? 'rss',
-  };
-}
-
-/**
- * Converts SourceFormData to UpdateSourceInput for API updates.
- *
- * Transforms form data to the format expected by the PUT /sources/:id endpoint.
- * Trims whitespace from input values and adds the active status.
- *
- * @param data - Form data from source edit form
- * @param active - Current active status of the source
- * @returns Update input object ready for API submission
- *
- * @example
- * ```typescript
- * const formData: SourceFormData = {
- *   name: '  Tech News  ',
- *   feedURL: '  https://example.com/feed.xml  ',
- *   category: ' dev ',
- *   lang: 'en'
- * };
- *
- * const updateInput = formDataToUpdateInput(formData, true);
- * // Result: {
- * //   name: 'Tech News',
- * //   feedURL: 'https://example.com/feed.xml',
- * //   category: 'dev',
- * //   lang: 'en',
- * //   active: true
- * // }
- * ```
- */
-export function formDataToUpdateInput(data: SourceFormData, active: boolean): UpdateSourceInput {
-  return {
-    name: data.name.trim(),
-    feedURL: data.feedURL.trim(),
-    category: data.category.trim(),
-    lang: data.lang.trim() || undefined,
-    kind: data.kind,
-    active,
   };
 }

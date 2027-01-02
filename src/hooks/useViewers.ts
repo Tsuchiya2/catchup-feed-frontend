@@ -20,7 +20,9 @@ import {
   setViewerActive,
   deleteViewer,
 } from '@/lib/api/endpoints/viewers';
-import type { ViewerCreateInput, ViewerUpdateInput } from '@/types/api';
+import { ApiError } from '@/lib/api/errors';
+import type { ViewerCreateInput } from '@/types/api';
+import type { ViewerFormData } from '@/utils/validation/viewerValidation';
 
 /**
  * Fetch all viewers (active and deactivated).
@@ -28,7 +30,7 @@ import type { ViewerCreateInput, ViewerUpdateInput } from '@/types/api';
 export function useViewers(options?: { enabled?: boolean }) {
   const query = useQuery({
     queryKey: ['viewers'],
-    queryFn: getViewers,
+    queryFn: () => getViewers(),
     staleTime: 60000,
     retry: 1,
     enabled: options?.enabled ?? true,
@@ -67,13 +69,28 @@ export function useCreateViewer() {
 
 /**
  * Update a viewer's name/email; password only resets when provided.
+ *
+ * PUT requires both name and email, so the one the user did not edit is sent
+ * with its current server value, not the one on screen (which may have been
+ * changed elsewhere since the form opened).
  */
 export function useUpdateViewer() {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: ({ id, input }: { id: number; input: ViewerUpdateInput }) =>
-      updateViewer(id, input),
+    mutationFn: async ({ id, edited }: { id: number; edited: Partial<ViewerFormData> }) => {
+      // There is no GET /viewers/:id.
+      const latest = (await getViewers({ retry: false })).find((viewer) => viewer.id === id);
+      if (!latest) {
+        throw new ApiError('viewer not found', 404);
+      }
+      return updateViewer(id, {
+        name: edited.name ?? latest.name,
+        email: edited.email ?? latest.email,
+        // Omitting the key keeps the current password.
+        ...(edited.password ? { password: edited.password } : {}),
+      });
+    },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['viewers'] });
     },

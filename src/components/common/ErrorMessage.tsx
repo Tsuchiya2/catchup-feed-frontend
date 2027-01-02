@@ -3,6 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/utils/errorMessages';
 
 interface ErrorMessageProps {
   error: Error | string;
@@ -11,7 +12,7 @@ interface ErrorMessageProps {
 }
 
 export function ErrorMessage({ error, onRetry, className }: ErrorMessageProps) {
-  const errorMessage = typeof error === 'string' ? error : error.message;
+  const errorMessage = typeof error === 'string' ? error : getErrorMessage(error);
 
   return (
     <Alert variant="destructive" className={cn('', className)}>

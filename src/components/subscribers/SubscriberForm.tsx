@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorAlert } from '@/components/common/ErrorAlert';
 import { FormField } from '@/components/common/FormField';
+import { pickEdited } from '@/utils/editedFields';
 import { SUBSCRIBER_LIMITS, SUBSCRIBER_TEST_IDS } from '@/constants/subscriber';
 import {
   validateSubscriberForm,
@@ -24,7 +25,7 @@ export interface SubscriberFormProps {
    * Receives ALL fields — PUT /subscribers/:id is a full replacement,
    * so edit mode must always send the complete state.
    */
-  onSubmit: (data: SubscriberFormData) => Promise<void>;
+  onSubmit: (data: SubscriberFormData, edited: Partial<SubscriberFormData>) => Promise<void>;
   /** Whether a submission is in progress */
   isLoading: boolean;
   /** API error to display */
@@ -43,8 +44,7 @@ const defaultFormData: SubscriberFormData = {
  * SubscriberForm - create/edit form for friends.
  *
  * Name is required; email (for episode notifications) and note are
- * optional. Edit mode submits every field because the backend PUT is a
- * full replacement (empty fields clear the stored value).
+ * optional. In edit mode an emptied field clears the stored value.
  */
 export function SubscriberForm({
   mode,
@@ -54,9 +54,9 @@ export function SubscriberForm({
   error,
   onCancel,
 }: SubscriberFormProps) {
-  const [formData, setFormData] = React.useState<SubscriberFormData>(
-    initialData || defaultFormData
-  );
+  // Kept as it was on open: `initialData` may be refetched while the form is open.
+  const [openedWith] = React.useState<SubscriberFormData>(initialData || defaultFormData);
+  const [formData, setFormData] = React.useState<SubscriberFormData>(openedWith);
   const [errors, setErrors] = React.useState<SubscriberFormErrors>({});
 
   const handleChange = (field: keyof SubscriberFormData, value: string) => {
@@ -78,11 +78,12 @@ export function SubscriberForm({
       return;
     }
 
-    await onSubmit({
+    const submitted: SubscriberFormData = {
       name: formData.name.trim(),
       email: formData.email.trim(),
       note: formData.note.trim(),
-    });
+    };
+    await onSubmit(submitted, pickEdited(openedWith, formData, submitted));
   };
 
   const submitButtonText = mode === 'create' ? '追加する' : '保存する';

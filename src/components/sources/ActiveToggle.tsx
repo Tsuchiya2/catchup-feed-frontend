@@ -8,8 +8,9 @@
 import * as React from 'react';
 import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
-import { ApiError } from '@/lib/api/errors';
-import { NetworkError } from '@/lib/api/errors';
+import { ApiError, NetworkError, TimeoutError } from '@/lib/api/errors';
+import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/utils/errorMessages';
 
 /**
  * Props for the ActiveToggle component
@@ -33,7 +34,7 @@ interface ActiveToggleProps {
  * @param error - Error object
  * @returns User-friendly error message
  */
-function getErrorMessage(error: unknown): string {
+function getToggleErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 403) {
       return 'この操作を行う権限がありません。';
@@ -41,12 +42,12 @@ function getErrorMessage(error: unknown): string {
     if (error.status === 404) {
       return 'ソースが見つかりません。ページを再読み込みしてください。';
     }
-    if (error.status >= 500) {
-      return 'サーバーエラーです。しばらくしてからやり直してください。';
+    if (error.isServerError()) {
+      return getErrorMessage(error);
     }
   }
-  if (error instanceof NetworkError) {
-    return 'ネットワークエラーです。接続を確認してください。';
+  if (error instanceof NetworkError || error instanceof TimeoutError) {
+    return getErrorMessage(error);
   }
   return 'ソースの状態を更新できませんでした。もう一度お試しください。';
 }
@@ -89,24 +90,26 @@ export const ActiveToggle = React.memo(function ActiveToggle({
     try {
       await onToggle(sourceId, checked);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getToggleErrorMessage(err));
     } finally {
       setPendingActive(null);
     }
   };
 
   /**
-   * Auto-dismiss error message after 5 seconds
+   * Auto-dismiss error message after 10 seconds
    */
   React.useEffect(() => {
     if (error) {
-      const timeout = setTimeout(() => setError(null), 5000);
+      const timeout = setTimeout(() => setError(null), 10_000);
       return () => clearTimeout(timeout);
     }
   }, [error]);
 
   return (
-    <div className={className}>
+    // `contents`: the error becomes its own full-width line of the parent's
+    // flex-wrap row, so the switch and its neighbours stay where they are.
+    <div className={cn('contents', className)}>
       <div className="flex items-center gap-2">
         <Switch
           checked={pendingActive ?? active}
@@ -121,7 +124,7 @@ export const ActiveToggle = React.memo(function ActiveToggle({
       {error && (
         <p
           id={`error-${sourceId}`}
-          className="mt-1 font-mono text-[11px] text-destructive"
+          className="order-last basis-full font-mono text-[11px] text-destructive"
           role="alert"
         >
           {error}

@@ -27,27 +27,18 @@ interface EditViewerDialogProps {
 /**
  * EditViewerDialog - dialog for editing a viewer account (D-27).
  *
- * Name and email are always sent; the password is only included in the PUT
- * body when the field is non-empty (blank = keep the current password).
+ * Only the fields the user changed are saved; the rest keep the server's
+ * current values (see useUpdateViewer). Blank password = keep the current one.
  */
 export function EditViewerDialog({ viewer, isOpen, onClose, onSuccess }: EditViewerDialogProps) {
   const { mutateAsync, isPending, error, reset } = useUpdateViewer();
 
-  const handleSubmit = async (data: ViewerFormData) => {
+  const handleSubmit = async (_data: ViewerFormData, edited: Partial<ViewerFormData>) => {
     if (!viewer) {
       return;
     }
     try {
-      await mutateAsync({
-        id: viewer.id,
-        input: {
-          name: data.name,
-          email: data.email,
-          // Only reset the password when one was typed; omitting the key
-          // keeps the current password (backend contract).
-          ...(data.password ? { password: data.password } : {}),
-        },
-      });
+      await mutateAsync({ id: viewer.id, edited });
       reset();
       onSuccess?.();
       onClose();

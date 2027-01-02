@@ -35,11 +35,15 @@ export async function getSubscribers(): Promise<Subscriber[]> {
  * Fetch a single subscriber by ID
  *
  * @param id - Subscriber ID
+ * @param options - `retry: false` to fail at once instead of retrying
  * @returns Promise resolving to the subscriber
  * @throws {ApiError} When the subscriber is not found or the request fails
  */
-export async function getSubscriber(id: number): Promise<Subscriber> {
-  return apiClient.get<Subscriber>(`/subscribers/${id}`);
+export async function getSubscriber(
+  id: number,
+  options: { retry?: false } = {}
+): Promise<Subscriber> {
+  return apiClient.get<Subscriber>(`/subscribers/${id}`, options);
 }
 
 /**

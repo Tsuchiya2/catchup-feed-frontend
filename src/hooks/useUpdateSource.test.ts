@@ -361,6 +361,38 @@ describe('useUpdateSource', () => {
       });
     });
 
+    it('rolls back only its own change, not one made meanwhile', async () => {
+      const queryClient = new QueryClient();
+      const other: Source = { ...mockSource, id: 2, active: true };
+      queryClient.setQueryData<SourcesResponse>(['sources'], [mockSource, other]);
+      let fail: (error: Error) => void = () => {};
+      vi.mocked(sourcesApi.updateSource).mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        })
+      );
+      const { result } = renderHook(() => useUpdateSource(), {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(QueryClientProvider, { client: queryClient }, children),
+      });
+
+      act(() => result.current.updateSource({ id: 1, data: { name: 'Renamed' } }));
+      await waitFor(() =>
+        expect(queryClient.getQueryData<SourcesResponse>(['sources'])![0]!.name).toBe('Renamed')
+      );
+      // Meanwhile both sources are switched off.
+      queryClient.setQueryData<SourcesResponse>(['sources'], (sources) =>
+        sources?.map((source) => ({ ...source, active: false }))
+      );
+      await act(async () => fail(new Error('API Error')));
+
+      await waitFor(() => expect(result.current.error).toBeTruthy());
+      expect(queryClient.getQueryData(['sources'])).toEqual([
+        { ...mockSource, active: false },
+        { ...other, active: false },
+      ]);
+    });
+
     it('returns error on API failure', async () => {
       const mockUpdateSource = vi.mocked(sourcesApi.updateSource);
       const error = new Error('Network Error');

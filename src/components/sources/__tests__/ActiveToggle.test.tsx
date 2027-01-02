@@ -331,7 +331,7 @@ describe('ActiveToggle', () => {
 
     it('should show server error message for 500 errors', async () => {
       const user = userEvent.setup();
-      mockOnToggle.mockRejectedValue(new ApiError('Internal Server Error', 500));
+      mockOnToggle.mockRejectedValue(new ApiError('Internal Server Error', 500, undefined, true));
 
       render(<ActiveToggle {...defaultProps} />);
 
@@ -339,14 +339,14 @@ describe('ActiveToggle', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText('サーバーエラーです。しばらくしてからやり直してください。')
+          screen.getByText(/^サーバーで問題が発生しました。操作は完了している場合があります。/)
         ).toBeInTheDocument();
       });
     });
 
     it('should show network error message for NetworkError', async () => {
       const user = userEvent.setup();
-      mockOnToggle.mockRejectedValue(new NetworkError('Connection failed'));
+      mockOnToggle.mockRejectedValue(new NetworkError('Connection failed', true));
 
       render(<ActiveToggle {...defaultProps} />);
 
@@ -354,7 +354,7 @@ describe('ActiveToggle', () => {
 
       await waitFor(() => {
         expect(
-          screen.getByText('ネットワークエラーです。接続を確認してください。')
+          screen.getByText(/^サーバーに接続できませんでした。操作は完了している場合があります。/)
         ).toBeInTheDocument();
       });
     });
@@ -374,8 +374,8 @@ describe('ActiveToggle', () => {
       });
     });
 
-    it('should auto-dismiss error message after 5 seconds', async () => {
-      // Note: This test documents that errors auto-dismiss after 5 seconds
+    it('should auto-dismiss error message after 10 seconds', async () => {
+      // Note: This test documents that errors auto-dismiss after 10 seconds
       // Testing with real timers would take too long, so we verify the useEffect is set up correctly
       const user = userEvent.setup();
       mockOnToggle.mockRejectedValue(new Error('Test error'));
@@ -389,7 +389,7 @@ describe('ActiveToggle', () => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
       });
 
-      // Verify error message is displayed (it will auto-dismiss after 5s in real usage)
+      // Verify error message is displayed (it will auto-dismiss after 10s in real usage)
       expect(screen.getByRole('alert')).toBeInTheDocument();
     }, 3000);
 

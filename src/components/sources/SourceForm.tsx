@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorAlert } from '@/components/common/ErrorAlert';
 import { FormField } from '@/components/common/FormField';
+import { pickEdited } from '@/utils/editedFields';
 import { SOURCE_TEST_IDS, SOURCE_ARIA_LABELS } from '@/constants/source';
 import {
   validateSourceName,
@@ -44,7 +45,7 @@ export interface SourceFormProps {
   /** Initial form data (for edit mode) */
   initialData?: SourceFormData;
   /** Callback when form is submitted with valid data */
-  onSubmit: (data: SourceFormData) => Promise<void>;
+  onSubmit: (data: SourceFormData, edited: Partial<SourceFormData>) => Promise<void>;
   /** Whether a submission is in progress */
   isLoading: boolean;
   /** API error to display */
@@ -107,7 +108,9 @@ export function SourceForm({
   error,
   onCancel,
 }: SourceFormProps) {
-  const [formData, setFormData] = React.useState<SourceFormData>(initialData || defaultFormData);
+  // Kept as it was on open: `initialData` may be refetched while the form is open.
+  const [openedWith] = React.useState<SourceFormData>(initialData || defaultFormData);
+  const [formData, setFormData] = React.useState<SourceFormData>(openedWith);
   const [errors, setErrors] = React.useState<SourceFormErrors>({});
 
   /**
@@ -178,13 +181,14 @@ export function SourceForm({
     }
 
     // Submit the form with trimmed values
-    await onSubmit({
+    const submitted: SourceFormData = {
       name: formData.name.trim(),
       feedURL: formData.feedURL.trim(),
       category: formData.category.trim(),
       lang: formData.lang.trim(),
       kind: formData.kind,
-    });
+    };
+    await onSubmit(submitted, pickEdited(openedWith, formData, submitted));
   };
 
   // Submit button text based on mode

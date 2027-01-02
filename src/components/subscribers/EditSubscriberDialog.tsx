@@ -27,8 +27,8 @@ interface EditSubscriberDialogProps {
 /**
  * EditSubscriberDialog - dialog for editing a friend.
  *
- * PUT /subscribers/:id is a full replacement, so the form is seeded with
- * the current values and ALWAYS submits every field (name, email, note).
+ * Only the fields the user changed are saved; the rest keep the server's
+ * current values (see useUpdateSubscriber).
  */
 export function EditSubscriberDialog({
   subscriber,
@@ -38,20 +38,12 @@ export function EditSubscriberDialog({
 }: EditSubscriberDialogProps) {
   const { mutateAsync, isPending, error, reset } = useUpdateSubscriber();
 
-  const handleSubmit = async (data: SubscriberFormData) => {
+  const handleSubmit = async (_data: SubscriberFormData, edited: Partial<SubscriberFormData>) => {
     if (!subscriber) {
       return;
     }
     try {
-      // Full replacement: send the complete new state
-      await mutateAsync({
-        id: subscriber.id,
-        input: {
-          name: data.name,
-          email: data.email || null,
-          note: data.note || null,
-        },
-      });
+      await mutateAsync({ id: subscriber.id, edited });
       reset();
       onSuccess?.();
       onClose();
@@ -75,8 +67,8 @@ export function EditSubscriberDialog({
         <DialogHeader>
           <DialogTitle>友人を編集</DialogTitle>
           <DialogDescription>
-            {subscriber.name} の情報を更新します。表示中の内容がそのまま保存されます —
-            空にしたフィールドは保存値も消えます。
+            {subscriber.name} の情報を更新します。変更した項目だけが保存されます —
+            空にした項目は保存値も消えます。
           </DialogDescription>
         </DialogHeader>
 

@@ -173,14 +173,10 @@ export type CreateSourceInput = Full<
 
 /**
  * Input data for updating an existing source (PUT /sources/:id).
- * Derived from the generated UpdateRequest schema; the backend accepts
- * partial input (empty fields are kept as-is), but the edit form always
- * sends the full set, so only lang and kind stay optional here.
+ * Partial: the backend keeps the current value of omitted and empty fields,
+ * so send only what the user changed.
  */
-export type UpdateSourceInput = Full<
-  Omit<Schemas['internal_handler_http_source.UpdateRequest'], 'lang' | 'kind'>
-> &
-  Pick<Schemas['internal_handler_http_source.UpdateRequest'], 'lang' | 'kind'>;
+export type UpdateSourceInput = Schemas['internal_handler_http_source.UpdateRequest'];
 
 /**
  * Form field state for source creation and editing

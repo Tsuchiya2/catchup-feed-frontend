@@ -19,17 +19,29 @@ export class ApiError extends Error {
   public readonly details?: Record<string, unknown>;
 
   /**
+   * Whether the failed request was a write (anything but GET)
+   */
+  public readonly isWrite: boolean;
+
+  /**
    * Create a new API error
    *
    * @param message - Error message
    * @param status - HTTP status code
    * @param details - Additional error details
+   * @param isWrite - Whether the failed request was a write
    */
-  constructor(message: string, status: number, details?: Record<string, unknown>) {
+  constructor(
+    message: string,
+    status: number,
+    details?: Record<string, unknown>,
+    isWrite: boolean = false
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.details = details;
+    this.isWrite = isWrite;
 
     // Maintains proper stack trace for where our error was thrown (only available on V8)
     if (Error.captureStackTrace) {
@@ -63,7 +75,11 @@ export class ApiError extends Error {
  * Network error class for connection failures
  */
 export class NetworkError extends Error {
-  constructor(message: string = 'Network request failed') {
+  constructor(
+    message: string = 'Network request failed',
+    /** Whether the failed request was a write: it may have been applied anyway. */
+    public readonly isWrite: boolean = false
+  ) {
     super(message);
     this.name = 'NetworkError';
 
@@ -77,7 +93,11 @@ export class NetworkError extends Error {
  * Timeout error class for request timeouts
  */
 export class TimeoutError extends Error {
-  constructor(message: string = 'Request timeout') {
+  constructor(
+    message: string = 'Request timeout',
+    /** Whether the failed request was a write: it may have been applied anyway. */
+    public readonly isWrite: boolean = false
+  ) {
     super(message);
     this.name = 'TimeoutError';
 

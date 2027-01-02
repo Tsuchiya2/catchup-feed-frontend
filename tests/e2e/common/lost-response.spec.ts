@@ -9,6 +9,8 @@ import { expect, test } from '../support/test';
 
 /** 再送があれば始まっている時間。API クライアントの最初の再送は約 1 秒後。 */
 const RESEND_WINDOW_MS = 2_000;
+const MAY_BE_DONE =
+  'サーバーに接続できませんでした。操作は完了している場合があります。一覧を確認してから、もう一度お試しください。';
 const createdAt = new Date().toISOString();
 
 const hanako = {
@@ -50,7 +52,7 @@ test.describe('応答が失われた書き込み', () => {
     await page.getByTestId('subscriber-save-button').click();
 
     await expect(page.getByText('有効 4 名 ／ 無効化 1 名')).toBeAttached();
-    await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText(MAY_BE_DONE);
     await page.waitForTimeout(RESEND_WINDOW_MS);
     expect(writes).toEqual(['POST /subscribers']);
   });
@@ -69,6 +71,7 @@ test.describe('応答が失われた書き込み', () => {
     await page.getByTestId('token-issue-button').click();
 
     await expect(page.getByText('TOKEN #500')).toBeVisible();
+    await expect(page.getByText(/失効させてから発行し直してください/)).toBeVisible();
     await page.waitForTimeout(RESEND_WINDOW_MS);
     expect(writes).toEqual(['POST /subscribers/1/tokens']);
   });
@@ -128,7 +131,7 @@ test.describe('応答が失われた書き込み', () => {
     await page.getByRole('button', { name: 'ソースを削除: Go Blog' }).click();
     await page.getByTestId('source-delete-confirm-button').click();
 
-    await expect(page.getByTestId('source-delete-error')).toBeVisible();
+    await expect(page.getByTestId('source-delete-error')).toHaveText(MAY_BE_DONE);
     await page.waitForTimeout(RESEND_WINDOW_MS);
     await expect(page.getByText('全 2 件')).toBeAttached();
     expect(writes).toEqual(['DELETE /sources/1']);
@@ -144,7 +147,7 @@ test.describe('応答が失われた書き込み', () => {
 
     await expect(
       page.getByRole('listitem', { name: 'ソース: Go Blog' }).getByRole('alert')
-    ).toBeVisible();
+    ).toHaveText(MAY_BE_DONE);
     await expect(toggle).not.toBeChecked();
     await page.waitForTimeout(RESEND_WINDOW_MS);
     expect(writes).toEqual(['PUT /sources/1']);

@@ -98,6 +98,11 @@ function SourcesPageContent() {
   // Query client for cache manipulation
   const queryClient = useQueryClient();
 
+  const setListedActive = (id: number, active: boolean) =>
+    queryClient.setQueryData<Source[]>(['sources'], (old) =>
+      old?.map((source) => (source.id === id ? { ...source, active } : source))
+    );
+
   // Mutation for updating source active status with optimistic updates
   const mutation = useMutation({
     mutationFn: async ({ id, active }: { id: number; active: boolean }) => {
@@ -107,17 +112,14 @@ function SourcesPageContent() {
       // Cancel outgoing refetches to avoid overwriting optimistic update
       await queryClient.cancelQueries({ queryKey: ['sources'] });
 
-      // Snapshot previous value for rollback
-      const previousSources = queryClient.getQueryData<Source[]>(['sources']);
+      const previousActive = queryClient
+        .getQueryData<Source[]>(['sources'])
+        ?.find((source) => source.id === id)?.active;
 
       // Optimistically update cache
-      queryClient.setQueryData<Source[]>(['sources'], (old) => {
-        if (!old) return old;
-        return old.map((source) => (source.id === id ? { ...source, active } : source));
-      });
+      setListedActive(id, active);
 
-      // Return context with previous value
-      return { previousSources };
+      return { previousActive };
     },
     onSuccess: (_data, { id, active }) => {
       // Covers the search results too, and a refetch during the request that
@@ -126,10 +128,10 @@ function SourcesPageContent() {
         old?.map((source) => (source.id === id ? { ...source, active } : source))
       );
     },
-    onError: (err, variables, context) => {
-      // Rollback to previous value on error
-      if (context?.previousSources) {
-        queryClient.setQueryData(['sources'], context.previousSources);
+    onError: (_err, { id }, context) => {
+      // Roll back this source only: others may have been switched meanwhile
+      if (context?.previousActive !== undefined) {
+        setListedActive(id, context.previousActive);
       }
     },
     onSettled: () => {

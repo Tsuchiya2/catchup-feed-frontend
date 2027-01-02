@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TokenSection } from './TokenSection';
 import * as subscribersApi from '@/lib/api/endpoints/subscribers';
+import { NetworkError } from '@/lib/api/errors';
 import { SUBSCRIBER_TEST_IDS } from '@/constants/subscriber';
 import type { IssuedFeedToken, Subscriber } from '@/types/api';
 
@@ -63,6 +64,20 @@ describe('TokenSection', () => {
     expect(screen.getByTestId(SUBSCRIBER_TEST_IDS.ISSUED_TOKEN_FEED_URL)).toHaveTextContent(
       issued.feed_url
     );
+  });
+
+  it('explains a token that may have been issued, even when the list fails too', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    const issueButton = await screen.findByTestId(SUBSCRIBER_TEST_IDS.ISSUE_TOKEN_BUTTON);
+    vi.mocked(subscribersApi.issueToken).mockRejectedValue(new NetworkError('offline', true));
+    vi.mocked(subscribersApi.getSubscriberTokens).mockRejectedValue(new NetworkError('offline'));
+
+    await user.click(issueButton);
+
+    expect(await screen.findByText(/失効させてから発行し直してください/)).toBeInTheDocument();
+    expect(await screen.findByText(/通信環境を確認するか/)).toBeInTheDocument();
+    expect(screen.getByText(/失効させてから発行し直してください/)).toBeInTheDocument();
   });
 
   it('purges the plaintext token from the mutation cache when the dialog closes (D-5)', async () => {

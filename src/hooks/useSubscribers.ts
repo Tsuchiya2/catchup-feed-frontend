@@ -26,6 +26,7 @@ import {
   revokeToken,
 } from '@/lib/api/endpoints/subscribers';
 import type { Subscriber, SubscriberInput, FeedToken, IssuedFeedToken } from '@/types/api';
+import type { SubscriberFormData } from '@/utils/validation/subscriberValidation';
 
 /**
  * Fetch all subscribers (active and deactivated).
@@ -95,15 +96,19 @@ export function useCreateSubscriber() {
 /**
  * Update a subscriber.
  *
- * PUT is a full replacement on the backend — callers must pass the
- * complete desired state (name, email, note).
+ * PUT is a full replacement on the backend, so the fields the user did not
+ * edit are sent with their current server values, not the ones on screen
+ * (which may have been changed elsewhere since the form opened).
  */
 export function useUpdateSubscriber() {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: ({ id, input }: { id: number; input: SubscriberInput }) =>
-      updateSubscriber(id, input),
+    mutationFn: async ({ id, edited }: { id: number; edited: Partial<SubscriberFormData> }) => {
+      const latest = await getSubscriber(id, { retry: false });
+      const { name, email, note } = { ...latest, ...edited };
+      return updateSubscriber(id, { name, email: email || null, note: note || null });
+    },
     onSuccess: (updated: Subscriber) => {
       queryClient.setQueryData(['subscribers', updated.id], updated);
     },

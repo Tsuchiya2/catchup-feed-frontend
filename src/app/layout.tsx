@@ -3,9 +3,6 @@ import { IBM_Plex_Mono, Noto_Sans_JP } from 'next/font/google';
 import './globals.css';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { ThemeProvider } from '@/providers/ThemeProvider';
-import { PWAInstallPrompt } from '@/components/common/PWAInstallPrompt';
-import { PWAUpdateNotification } from '@/components/common/PWAUpdateNotification';
-import { FeatureGate } from '@/components/common/FeatureGate';
 
 const notoSansJp = Noto_Sans_JP({
   subsets: ['latin'],
@@ -81,14 +78,7 @@ export default function RootLayout({
     <html lang="ja" suppressHydrationWarning>
       <body className={`${notoSansJp.variable} ${ibmPlexMono.variable}`}>
         <ThemeProvider>
-          <QueryProvider>
-            {children}
-            {/* PWA Components - Only render when PWA feature is enabled */}
-            <FeatureGate feature="pwa">
-              <PWAInstallPrompt />
-              <PWAUpdateNotification />
-            </FeatureGate>
-          </QueryProvider>
+          <QueryProvider>{children}</QueryProvider>
         </ThemeProvider>
       </body>
     </html>

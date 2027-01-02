@@ -24,8 +24,8 @@ interface FeatureGateProps {
  *
  * @example
  * ```tsx
- * <FeatureGate feature="pwa">
- *   <PWAInstallPrompt />
+ * <FeatureGate feature="aiSummary">
+ *   <AISummaryCard />
  * </FeatureGate>
  * ```
  *

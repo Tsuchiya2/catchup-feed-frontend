@@ -31,16 +31,8 @@ describe('Feature Flags', () => {
     });
 
     it('should return false for disabled features', () => {
-      appConfig.features.pwa = false;
-      expect(isFeatureEnabled('pwa')).toBe(false);
-    });
-
-    it('should check pwa feature flag', () => {
-      appConfig.features.pwa = true;
-      expect(isFeatureEnabled('pwa')).toBe(true);
-
-      appConfig.features.pwa = false;
-      expect(isFeatureEnabled('pwa')).toBe(false);
+      appConfig.features.aiSummary = false;
+      expect(isFeatureEnabled('aiSummary')).toBe(false);
     });
 
     it('should check darkMode feature flag', () => {
@@ -60,11 +52,11 @@ describe('Feature Flags', () => {
     });
 
     it('should reflect changes to feature flags', () => {
-      appConfig.features.pwa = false;
-      expect(isFeatureEnabled('pwa')).toBe(false);
+      appConfig.features.aiSummary = false;
+      expect(isFeatureEnabled('aiSummary')).toBe(false);
 
-      appConfig.features.pwa = true;
-      expect(isFeatureEnabled('pwa')).toBe(true);
+      appConfig.features.aiSummary = true;
+      expect(isFeatureEnabled('aiSummary')).toBe(true);
     });
   });
 
@@ -72,19 +64,16 @@ describe('Feature Flags', () => {
     it('should return all feature flags', () => {
       const flags = getFeatureFlags();
 
-      expect(flags).toHaveProperty('pwa');
       expect(flags).toHaveProperty('darkMode');
       expect(flags).toHaveProperty('aiSummary');
     });
 
     it('should return current feature flag values', () => {
-      appConfig.features.pwa = true;
       appConfig.features.darkMode = false;
       appConfig.features.aiSummary = true;
 
       const flags = getFeatureFlags();
 
-      expect(flags.pwa).toBe(true);
       expect(flags.darkMode).toBe(false);
       expect(flags.aiSummary).toBe(true);
     });
@@ -92,7 +81,6 @@ describe('Feature Flags', () => {
     it('should return object with boolean values', () => {
       const flags = getFeatureFlags();
 
-      expect(typeof flags.pwa).toBe('boolean');
       expect(typeof flags.darkMode).toBe('boolean');
       expect(typeof flags.aiSummary).toBe('boolean');
     });
@@ -115,7 +103,7 @@ describe('Feature Flags', () => {
 
   describe('feature names type safety', () => {
     it('should accept valid feature names', () => {
-      const validFeatures: FeatureName[] = ['pwa', 'darkMode', 'aiSummary'];
+      const validFeatures: FeatureName[] = ['darkMode', 'aiSummary'];
 
       validFeatures.forEach((feature) => {
         // Should not throw type error
@@ -127,8 +115,8 @@ describe('Feature Flags', () => {
 
   describe('integration with app config', () => {
     it('should read from centralized app config', () => {
-      const directValue = appConfig.features.pwa;
-      const utilityValue = isFeatureEnabled('pwa');
+      const directValue = appConfig.features.aiSummary;
+      const utilityValue = isFeatureEnabled('aiSummary');
 
       expect(utilityValue).toBe(directValue);
     });
@@ -142,35 +130,29 @@ describe('Feature Flags', () => {
 
   describe('edge cases', () => {
     it('should handle all features disabled', () => {
-      appConfig.features.pwa = false;
       appConfig.features.darkMode = false;
       appConfig.features.aiSummary = false;
 
       const flags = getFeatureFlags();
 
-      expect(flags.pwa).toBe(false);
       expect(flags.darkMode).toBe(false);
       expect(flags.aiSummary).toBe(false);
     });
 
     it('should handle all features enabled', () => {
-      appConfig.features.pwa = true;
       appConfig.features.darkMode = true;
       appConfig.features.aiSummary = true;
 
       const flags = getFeatureFlags();
 
-      expect(flags.pwa).toBe(true);
       expect(flags.darkMode).toBe(true);
       expect(flags.aiSummary).toBe(true);
     });
 
     it('should handle mixed feature states', () => {
-      appConfig.features.pwa = true;
       appConfig.features.darkMode = false;
       appConfig.features.aiSummary = true;
 
-      expect(isFeatureEnabled('pwa')).toBe(true);
       expect(isFeatureEnabled('darkMode')).toBe(false);
       expect(isFeatureEnabled('aiSummary')).toBe(true);
     });

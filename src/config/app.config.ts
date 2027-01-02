@@ -39,8 +39,6 @@ export interface ApiConfig {
  * Feature Flags
  */
 export interface FeatureFlags {
-  /** Enable Progressive Web App features */
-  pwa: boolean;
   /** Enable dark mode toggle */
   darkMode: boolean;
   /** Enable AI summary feature */
@@ -139,7 +137,6 @@ export const appConfig: AppConfig = {
   },
 
   features: {
-    pwa: getEnvBool('NEXT_PUBLIC_FEATURE_PWA', false),
     darkMode: getEnvBool('NEXT_PUBLIC_FEATURE_DARK_MODE', true),
     aiSummary: getEnvBool('NEXT_PUBLIC_FEATURE_AI_SUMMARY', false),
   },

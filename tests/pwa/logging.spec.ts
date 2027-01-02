@@ -55,6 +55,8 @@ test('DEBUG / INFO を出さず、WARN / ERROR は JSON で残す', async ({ pag
     .map(({ text }) => JSON.parse(text) as { level: string; message: string });
   expect(entries.map(({ level, message }) => [level, message])).toEqual([
     ['error', 'Source deletion failed'],
+    // 画面には出さない backend の文言(D-55)
+    ['warn', 'Untranslated API error'],
     ['warn', 'Cache rollback triggered'],
   ]);
 

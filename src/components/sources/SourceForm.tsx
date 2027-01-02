@@ -27,13 +27,13 @@ import type { SourceKind } from '@/types/api';
 type TextField = Exclude<keyof SourceFormData, 'kind'>;
 
 /**
- * Texts for a save rejected without a known reason. Backends before D-55 answer
- * 400 "internal server error" to a duplicate URL, an unusable URL and a DB
- * failure alike; later ones use 409 for the duplicate and 500 for the failure.
+ * Texts for a rejected save. The backend masks most URL problems as 400
+ * "internal server error"; before D-55 it did the same for a DB failure and a
+ * duplicate on edit, which are now 500 and 409.
  */
 const SAVE_STATUS_MESSAGES = {
-  400: ERROR_MESSAGES.SOURCE_NOT_SAVED,
-  409: ERROR_MESSAGES.FEED_URL_TAKEN,
+  create: { 400: ERROR_MESSAGES.SOURCE_NOT_SAVED, 409: ERROR_MESSAGES.FEED_URL_TAKEN },
+  edit: { 400: ERROR_MESSAGES.SOURCE_NOT_SAVED, 409: ERROR_MESSAGES.FEED_URL_TAKEN_ON_EDIT },
 };
 
 /**
@@ -215,7 +215,7 @@ export function SourceForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {/* API Error Alert */}
-      <ErrorAlert error={error} statusMessages={SAVE_STATUS_MESSAGES} />
+      <ErrorAlert error={error} statusMessages={SAVE_STATUS_MESSAGES[mode]} />
 
       {/* Name Field */}
       <FormField label="名前" required htmlFor="source-name" error={errors.name}>

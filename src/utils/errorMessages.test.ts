@@ -33,7 +33,7 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage(error, '別の案内。')).toMatch(/。別の案内。$/);
   });
 
-  // Every message the backend can send with a 4xx to a screen of this app.
+  // The backend's messages. Some are masked as "internal server error" today.
   it.each([
     [400, 'name is required', '名前を入力'],
     [400, 'email is invalid', 'メールアドレスの形式'],
@@ -125,10 +125,15 @@ describe('getErrorMessage', () => {
   );
 
   it('prefers a known message, then the texts of the caller, then the general one', () => {
-    const texts = { 409: '呼び出し側の文。' };
-    expect(getErrorMessage(write('email is invalid', 409), undefined, texts)).toContain('形式');
-    expect(getErrorMessage(write('something new', 409), undefined, texts)).toBe('呼び出し側の文。');
+    const texts = { 400: '呼び出し側の文。' };
+    expect(getErrorMessage(write('email is invalid', 400), undefined, texts)).toContain('形式');
+    expect(getErrorMessage(write('something new', 400), undefined, texts)).toBe('呼び出し側の文。');
     expect(getErrorMessage(write('something new', 404), undefined, texts)).toContain('見つかり');
+  });
+
+  it('prefers the text of the caller for a 409', () => {
+    const error = write('source with this feed URL already exists', 409);
+    expect(getErrorMessage(error, undefined, { 409: '呼び出し側の文。' })).toBe('呼び出し側の文。');
   });
 
   it('shows only messages written for the user as they are', () => {

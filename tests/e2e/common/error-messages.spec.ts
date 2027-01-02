@@ -85,10 +85,10 @@ const writes: {
     act: editSource,
     status: 409,
     error: 'source with this feed URL already exists',
-    shown: 'このフィード URL はすでに登録されています',
+    shown: '以前に削除したソースの URL です',
   },
   {
-    name: 'ソースの編集(旧 backend)',
+    name: 'ソースの編集(理由が伏せられた 400)',
     path: '/sources',
     act: editSource,
     status: 400,
@@ -174,7 +174,7 @@ const writes: {
     path: '/viewers',
     act: addViewer,
     status: 409,
-    error: 'email is already registered',
+    error: 'internal server error',
     shown: 'このメールアドレスは、すでに別の視聴者に登録されています',
   },
   {
@@ -205,7 +205,7 @@ const writes: {
       await page.getByTestId('viewer-delete-confirm-button').click();
     },
     status: 403,
-    error: 'forbidden',
+    error: 'internal server error',
     shown: 'この操作を行う権限がありません',
   },
 ];
@@ -259,6 +259,9 @@ for (const path of [
     await fail(400, { error: 'brand new reason' });
     await page.goto(path);
     await expectJapanese(alertsIn(page));
+    if (path === '/sources?keyword=go') {
+      await expect(alertsIn(page)).toContainText('検索キーワードが長すぎるか');
+    }
     await expect(app(page).getByText('brand new reason')).toHaveCount(0);
 
     if (path.startsWith('/articles')) {

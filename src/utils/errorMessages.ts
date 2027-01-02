@@ -35,8 +35,15 @@ export const ERROR_MESSAGES = {
   PASSWORD_TOO_LONG: `${VIEWER_LIMITS.PASSWORD_MAX_BYTES} バイト(半角 ${VIEWER_LIMITS.PASSWORD_MAX_BYTES} 文字)以内にしてください`,
   FEED_URL_TAKEN:
     'このフィード URL はすでに登録されています。別の URL を入力するか、登録済みのソースを確認してください。',
+  /** On edit the URL can also belong to a deleted source, which adding it restores. */
+  FEED_URL_TAKEN_ON_EDIT:
+    'このフィード URL はすでに登録されています。別の URL を入力してください。一覧に見当たらない場合は、以前に削除したソースの URL です。「ソースを追加」から登録すると元に戻せます。',
   SOURCE_NOT_SAVED:
-    'ソースを保存できませんでした。フィード URL がすでに登録されているか、使えない URL の可能性があります。URL に問題がなければ、時間をおいてもう一度お試しください。',
+    'ソースを保存できませんでした。フィード URL が、まだ登録されておらず、インターネットに公開されている http(s):// の URL かを確認してください。問題がなければ、時間をおいてもう一度お試しください。',
+  EMAIL_TAKEN:
+    'このメールアドレスは、すでに別の視聴者に登録されています。別のメールアドレスを入力してください。',
+  KEYWORD_INVALID:
+    '検索キーワードが長すぎるか、語の数が多すぎます。減らして、もう一度お試しください。',
   LATEST_UNAVAILABLE:
     '最新の内容を取得できなかったため、保存していません。もう一度お試しください。',
   VIEWER_NOT_FOUND:
@@ -48,16 +55,15 @@ const ID_INVALID = '対象を特定できませんでした。一覧から開き
 
 /**
  * Backend messages (an API contract, kept in English — D-55) and their text on
- * screen. Keys are the Go error constants verbatim.
+ * screen. Keys are the Go error constants verbatim. The backend masks the ones
+ * without a word such as "invalid" as "internal server error" even on a 4xx
+ * (respond.SafeError), so a screen that can say more passes `statusMessages`.
  */
 const SERVER_MESSAGES: ReadonlyMap<string, string> = new Map([
   // Friends and viewers
   ['name is required', `${ERROR_MESSAGES.NAME_REQUIRED}。`],
   ['email is invalid', `${ERROR_MESSAGES.EMAIL_INVALID}。入力した内容を確認してください。`],
-  [
-    'email is already registered',
-    'このメールアドレスは、すでに別の視聴者に登録されています。別のメールアドレスを入力してください。',
-  ],
+  ['email is already registered', ERROR_MESSAGES.EMAIL_TAKEN],
   [
     'password is required and must be at least 8 characters',
     `パスワードは ${ERROR_MESSAGES.PASSWORD_TOO_SHORT}。`,
@@ -111,10 +117,7 @@ const SERVER_MESSAGES: ReadonlyMap<string, string> = new Map([
 /** Wrappers whose remainder varies (it quotes the input), so only the wrapper is matched. */
 const SERVER_MESSAGE_CONTEXTS: ReadonlyMap<string, string> = new Map([
   ['validate feed URL', `フィード URL の形式が正しくありません。${ERROR_MESSAGES.URL_INVALID}。`],
-  [
-    'invalid keyword',
-    '検索キーワードが長すぎるか、語の数が多すぎます。減らして、もう一度お試しください。',
-  ],
+  ['invalid keyword', ERROR_MESSAGES.KEYWORD_INVALID],
   ['invalid from date', '開始日の形式が正しくありません。選び直してください。'],
   ['invalid to date', '終了日の形式が正しくありません。選び直してください。'],
 ]);
@@ -163,8 +166,9 @@ const CHECK_BEFORE_RETRY =
  *
  * @param error - Error thrown by the API client
  * @param afterUnknownWrite - What to do when a write may have been applied
- * @param statusMessages - Texts for unknown 4xx messages, where the caller can
- *   say more than the general one
+ * @param statusMessages - Texts by 4xx status, where the caller can say more than
+ *   the general one. Used for unknown messages, and for any 409: one operation
+ *   has one kind of conflict, and the caller knows what to do about it
  */
 export function getErrorMessage(
   error: Error,
@@ -185,9 +189,13 @@ export function getErrorMessage(
         ? `サーバーで問題が発生しました。${afterUnknownWrite}`
         : 'サーバーで問題が発生しました。時間をおいて、もう一度お試しください。';
     }
+    const ofCaller = statusMessages[error.status];
+    if (error.status === 409 && ofCaller) {
+      return ofCaller;
+    }
     return (
       translateServerMessage(error.message) ??
-      statusMessages[error.status] ??
+      ofCaller ??
       STATUS_MESSAGES[error.status] ??
       OTHER_STATUS_MESSAGE
     );

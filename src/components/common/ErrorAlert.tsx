@@ -14,7 +14,7 @@ interface ErrorAlertProps {
   error: Error | null;
   /** What to do when a write may have been applied (default: check the list, then retry) */
   afterUnknownWrite?: string;
-  /** Texts for 4xx responses whose message is unknown, by status */
+  /** Texts for 4xx responses, by status (see getErrorMessage) */
   statusMessages?: Readonly<Record<number, string>>;
   /** Optional callback when dismiss button is clicked */
   onDismiss?: () => void;

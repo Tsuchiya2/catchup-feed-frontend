@@ -7,12 +7,15 @@ import { getErrorMessage } from '@/utils/errorMessages';
 
 interface ErrorMessageProps {
   error: Error | string;
+  /** Texts for 4xx responses, by status (see getErrorMessage) */
+  statusMessages?: Readonly<Record<number, string>>;
   onRetry?: () => void;
   className?: string;
 }
 
-export function ErrorMessage({ error, onRetry, className }: ErrorMessageProps) {
-  const errorMessage = typeof error === 'string' ? error : getErrorMessage(error);
+export function ErrorMessage({ error, statusMessages, onRetry, className }: ErrorMessageProps) {
+  const errorMessage =
+    typeof error === 'string' ? error : getErrorMessage(error, undefined, statusMessages);
 
   return (
     <Alert variant="destructive" className={cn('', className)}>

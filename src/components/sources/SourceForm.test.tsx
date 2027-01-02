@@ -685,18 +685,18 @@ describe('SourceForm', () => {
 
     // Old backends: 400 for everything. Later ones: 409 for a duplicate, 500 for a failure (D-55).
     it.each([
-      [400, 'internal server error', /^ソースを保存できませんでした。フィード URL がすでに登録/],
+      [
+        400,
+        'internal server error',
+        /^ソースを保存できませんでした。フィード URL が、まだ登録されておらず/,
+      ],
       [
         400,
         'source with this feed URL already exists',
         /^このフィード URL はすでに登録されています/,
       ],
-      [
-        409,
-        'source with this feed URL already exists',
-        /^このフィード URL はすでに登録されています/,
-      ],
-      [409, 'reworded by a later backend', /^このフィード URL はすでに登録されています/],
+      [409, 'source with this feed URL already exists', /以前に削除したソースの URL です/],
+      [409, 'reworded by a later backend', /以前に削除したソースの URL です/],
       [500, 'internal server error', /^サーバーで問題が発生しました。操作は完了している場合が/],
       [
         400,

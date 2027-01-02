@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { ErrorAlert } from '@/components/common/ErrorAlert';
 import { FormField } from '@/components/common/FormField';
 import { pickEdited } from '@/utils/editedFields';
+import { ERROR_MESSAGES } from '@/utils/errorMessages';
 import { VIEWER_LIMITS, VIEWER_TEST_IDS } from '@/constants/viewer';
 import {
   validateViewerForm,
@@ -33,6 +34,9 @@ export interface ViewerFormProps {
   /** Callback when cancel button is clicked */
   onCancel: () => void;
 }
+
+/** The backend masks the reason of a 409, which is always the email. */
+const SAVE_STATUS_MESSAGES = { 409: ERROR_MESSAGES.EMAIL_TAKEN };
 
 const defaultFormData: ViewerFormData = {
   name: '',
@@ -95,7 +99,7 @@ export function ViewerForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <ErrorAlert error={error} />
+      <ErrorAlert error={error} statusMessages={SAVE_STATUS_MESSAGES} />
 
       {/* Name Field */}
       <FormField label="名前" required htmlFor="viewer-name" error={errors.name}>

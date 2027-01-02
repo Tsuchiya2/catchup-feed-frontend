@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import { LoginForm } from './LoginForm';
 
@@ -50,6 +51,46 @@ describe('LoginForm Integration Tests', () => {
       // Assert
       expect(screen.getByPlaceholderText(/you@example.com/i)).toBeInTheDocument();
       expect(screen.getByPlaceholderText(/••••••••/)).toBeInTheDocument();
+    });
+  });
+
+  describe('Before hydration', () => {
+    let container: HTMLDivElement;
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      container.innerHTML = renderToString(<LoginForm />);
+      document.body.appendChild(container);
+    });
+
+    afterEach(() => {
+      container.remove();
+      vi.restoreAllMocks();
+    });
+
+    it('should serve a disabled submit button and a POST form', () => {
+      expect(within(container).getByRole('button', { name: 'ログイン' })).toBeDisabled();
+      expect(container.querySelector('form')).toHaveAttribute('method', 'post');
+    });
+
+    it('should enable submission after hydration and keep values typed before it', async () => {
+      const user = userEvent.setup();
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const mockOnLogin = vi.fn().mockResolvedValue(undefined);
+      within(container).getByLabelText<HTMLInputElement>('メールアドレス').value =
+        'test@example.com';
+      within(container).getByLabelText<HTMLInputElement>('パスワード').value = 'password123';
+
+      render(<LoginForm onLogin={mockOnLogin} />, { container, hydrate: true });
+
+      const submitButton = screen.getByRole('button', { name: 'ログイン' });
+      expect(submitButton).toBeEnabled();
+      await user.click(submitButton);
+      await waitFor(() => {
+        expect(mockOnLogin).toHaveBeenCalledWith('test@example.com', 'password123');
+      });
+      // React reports hydration mismatches through console.error
+      expect(consoleError).not.toHaveBeenCalled();
     });
   });
 

@@ -154,7 +154,7 @@ export const SourceCard = React.memo(function SourceCard({
         <ActiveToggle
           sourceId={source.id}
           sourceName={source.name}
-          initialActive={source.active}
+          active={source.active}
           onToggle={handleToggle}
         />
       ) : (

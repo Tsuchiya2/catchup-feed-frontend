@@ -619,9 +619,17 @@ describe('SourcesPage', () => {
       // Arrange
       const user = userEvent.setup();
 
-      vi.mocked(sourcesApi.updateSourceActive)
-        .mockResolvedValueOnce(undefined)
-        .mockResolvedValueOnce(undefined);
+      // The switch shows the list's value, so the list must report each change.
+      let sources = mockSources;
+      vi.mocked(useSources.useSources).mockImplementation(() => ({
+        sources,
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      }));
+      vi.mocked(sourcesApi.updateSourceActive).mockImplementation(async (id, active) => {
+        sources = sources.map((source) => (source.id === id ? { ...source, active } : source));
+      });
 
       renderWithClient(<SourcesPage />);
 
@@ -641,6 +649,9 @@ describe('SourcesPage', () => {
       await waitFor(() => {
         expect(sourcesApi.updateSourceActive).toHaveBeenCalledWith(1, false);
       });
+
+      await waitFor(() => expect(toggles[0]!).toBeEnabled());
+      expect(toggles[0]!).not.toBeChecked();
 
       // Toggle back to active
       await user.click(toggles[0]!);

@@ -185,6 +185,23 @@ test.describe('ログイン後の画面', () => {
     expect(api.tokens.find((token) => token.id === 101)?.active).toBe(true);
   });
 
+  test('切断中に別の場所で無効にされたソースは、復帰するとスイッチも無効になる', async ({
+    page,
+    context,
+    api,
+  }) => {
+    await page.goto('/sources');
+    await waitForServiceWorker(page);
+    const toggle = page.getByRole('switch', { name: 'Go Blog の有効状態を切り替え' });
+    await expect(toggle).toBeChecked();
+
+    await disconnect(context);
+    api.sources[0].active = false;
+    await reconnect(context);
+
+    await expect(toggle).not.toBeChecked();
+  });
+
   // サーバーでは成立し、応答だけが失われ、その後に回線が切れて戻る。再送すると
   // 友人が二重に増え、URL を誰も知らない有効なトークンが残る。
   test('応答が失われた友人の追加を、復帰後に再送しない', async ({ page, context, api }) => {
@@ -223,5 +240,27 @@ test.describe('ログイン後の画面', () => {
     await page.waitForTimeout(2_500);
     expect(writes).toEqual(['POST /subscribers/1/tokens']);
     expect(api.tokens).toHaveLength(count + 1);
+  });
+
+  test('応答が失われたソースの無効化は、復帰するとスイッチに反映される', async ({
+    page,
+    context,
+    api,
+  }) => {
+    await page.goto('/sources');
+    await waitForServiceWorker(page);
+    const toggle = page.getByRole('switch', { name: 'Go Blog の有効状態を切り替え' });
+    const writes = await loseFirstWriteResponse(context, () => {
+      api.sources[0].active = false;
+    });
+    await toggle.click();
+    await expect.poll(() => writes.length).toBe(1);
+    await disconnect(context);
+    await reconnect(context);
+
+    await expect(toggle).toBeEnabled();
+    await expect(toggle).not.toBeChecked();
+    await page.waitForTimeout(2_500);
+    expect(writes).toEqual(['PUT /sources/1']);
   });
 });

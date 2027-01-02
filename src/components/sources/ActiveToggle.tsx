@@ -19,8 +19,8 @@ interface ActiveToggleProps {
   sourceId: number;
   /** Source name for accessibility labels */
   sourceName: string;
-  /** Initial active status */
-  initialActive: boolean;
+  /** Active status as last reported by the server */
+  active: boolean;
   /** Callback when toggle is changed */
   onToggle: (sourceId: number, newActive: boolean) => Promise<void>;
   /** Additional CSS classes */
@@ -64,7 +64,7 @@ function getErrorMessage(error: unknown): string {
  * <ActiveToggle
  *   sourceId={source.id}
  *   sourceName={source.name}
- *   initialActive={source.active}
+ *   active={source.active}
  *   onToggle={handleToggle}
  * />
  * ```
@@ -72,35 +72,26 @@ function getErrorMessage(error: unknown): string {
 export const ActiveToggle = React.memo(function ActiveToggle({
   sourceId,
   sourceName,
-  initialActive,
+  active,
   onToggle,
   className,
 }: ActiveToggleProps) {
-  const [isToggling, setIsToggling] = React.useState(false);
+  // The requested value while a request is in flight, otherwise null. `active`
+  // is never copied into state, so the switch cannot drift from the server.
+  const [pendingActive, setPendingActive] = React.useState<boolean | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [currentActive, setCurrentActive] = React.useState(initialActive);
+  const isToggling = pendingActive !== null;
 
-  /**
-   * Handle toggle change
-   * Implements optimistic update with rollback on error
-   */
   const handleToggle = async (checked: boolean) => {
-    // Store previous state for rollback
-    const previousActive = currentActive;
-
-    // Optimistic update
-    setCurrentActive(checked);
-    setIsToggling(true);
+    setPendingActive(checked);
     setError(null);
 
     try {
       await onToggle(sourceId, checked);
     } catch (err) {
-      // Revert to previous state on error
-      setCurrentActive(previousActive);
       setError(getErrorMessage(err));
     } finally {
-      setIsToggling(false);
+      setPendingActive(null);
     }
   };
 
@@ -118,7 +109,7 @@ export const ActiveToggle = React.memo(function ActiveToggle({
     <div className={className}>
       <div className="flex items-center gap-2">
         <Switch
-          checked={currentActive}
+          checked={pendingActive ?? active}
           onCheckedChange={handleToggle}
           disabled={isToggling}
           aria-label={`${sourceName} の有効状態を切り替え`}

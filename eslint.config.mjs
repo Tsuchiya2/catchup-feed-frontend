@@ -41,8 +41,8 @@ const eslintConfig = [
   },
   {
     // Test and story scaffolding relies on `any` for mock props, DOM event
-    // casts (e.g. beforeinstallprompt), and mock-call inspection. Production
-    // source keeps `no-explicit-any` as an error.
+    // casts, and mock-call inspection. Production source keeps
+    // `no-explicit-any` as an error.
     files: [
       '**/*.test.ts',
       '**/*.test.tsx',

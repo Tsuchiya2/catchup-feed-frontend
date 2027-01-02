@@ -13,7 +13,7 @@ const eslintConfig = [
       'coverage/',
       'storybook-static/',
       'src/types/generated/',
-      // Serwist-generated service worker bundle (see next.config.ts swDest);
+      // Serwist-generated service worker bundle (see serwist.config.mjs swDest);
       // gitignored build artifact, not hand-authored source.
       'public/sw.js',
       'public/sw.js.map',

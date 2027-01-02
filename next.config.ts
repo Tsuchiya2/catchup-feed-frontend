@@ -1,21 +1,6 @@
 import type { NextConfig } from 'next';
-import bundleAnalyzer from '@next/bundle-analyzer';
-import withSerwistInit from '@serwist/next';
-
-const withBundleAnalyzer = bundleAnalyzer({
-  enabled: process.env.ANALYZE === 'true',
-});
-
-const withSerwist = withSerwistInit({
-  swSrc: 'src/sw.ts',
-  swDest: 'public/sw.js',
-  disable: process.env.NODE_ENV === 'development',
-});
 
 const nextConfig: NextConfig = {
-  // Use empty turbopack config to allow Turbopack while having webpack plugins (Serwist)
-  // Serwist uses webpack for service worker generation
-  turbopack: {},
   // `next dev` が AGENTS.md にエージェント向けの説明を書き込まないようにする。
   // experimental.agentUpgrade は既定(security)のまま残し、脆弱性修正の案内を受け取る。
   // その案内用の記述が AGENTS.md に書かれるため、.gitignore で除外している。
@@ -92,4 +77,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withBundleAnalyzer(withSerwist(nextConfig));
+export default nextConfig;

@@ -6,7 +6,9 @@ Next.js 16(App Router)+ React 19 + TypeScript 6.0 + Tailwind 4 の PWA 運用ダ
 
 - API 型は手書きせず `npm run generate:api` で backend の Swagger から生成する(C-19。生成済み `src/types/generated/api.d.ts` を正として扱い、読みやすいエイリアスだけを `src/types/api.d.ts` に置く)
 - `npm run lint`(max-warnings 0)と `npm run test`(Vitest)が完了条件。画面を触ったら `npm run test:e2e`(Playwright)と `npm run build` も通す。画面追加時は Storybook のストーリーも追う
-- **本番ビルドは webpack**(`npm run build`)。Turbopack にすると `@serwist/next` の Service Worker 生成が走らず `public/sw.js` が作られない=PWA のオフラインキャッシュが消える(D-23)。dev サーバは Next 16 既定の Turbopack のままでよい
+- **本番ビルドは `npm run build`**(Turbopack の `next build` → `serwist build` が `public/sw.js` を生成。D-54)。`next build` だけでは Service Worker が作られず、PWA のオフラインキャッシュが消える。画面は普通に動くので気づきにくい
+  - 生成の設定は `serwist.config.mjs`、登録は `src/instrumentation-client.ts`(全ページ。開発時は登録しない)。認証で守られた画面の HTML は precache しない(`precachePrerendered: false`)
+  - `src/sw.ts`・`serwist.config.mjs`・登録・ビルド手順を触ったら `npm run test:pwa` を通す
 - Next.js の API や規約は、書く前に同梱ドキュメント `node_modules/next/dist/docs/` の該当ガイドで確認する(学習データの知識と食い違うことがある)
 - PWA(Serwist)を壊さない。**機微 API を足したら `src/sw.ts` の `SENSITIVE_API_SEGMENTS` にも追加する**(NetworkOnly にしないと私的データがディスクキャッシュに残る)。ビルド後にスマホ幅での表示確認を必ず行う(ユーザーの主要動線はスマホ)
 - 認証は backend 発行の HttpOnly cookie(D-22)。localStorage / JS からの cookie 書き込みで JWT を保持しない。**ルート保護は `src/proxy.ts`(サーバー側)が担い、UI で隠すだけの担保は不可**。`viewer` ロール(D-27)は `/sources` の閲覧のみで、それ以外は proxy で遮断する

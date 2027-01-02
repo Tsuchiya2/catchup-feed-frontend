@@ -140,6 +140,10 @@ jobs:
       - name: Run E2E tests
         run: npm run test:e2e
 
+      # Service Worker は生成も登録も欠けてもビルドが成功するため、成果物を検査する
+      - name: Run PWA tests against the production build
+        run: npm run test:pwa
+
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4
         if: failure()

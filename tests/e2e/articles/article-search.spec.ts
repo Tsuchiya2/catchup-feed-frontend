@@ -3,6 +3,9 @@ import { test, expect } from '../support/test';
 test.describe('Article Search', () => {
   test.beforeEach(async ({ page, authenticated: _auth }) => {
     await page.goto('/articles');
+    // The list is fetched on the client, so seeing it means the page is
+    // hydrated. Text typed into the server-rendered input before that is lost.
+    await expect(page.getByText('Go 1.25 Released')).toBeVisible();
   });
 
   test('should display the search input', async ({ page }) => {

@@ -36,6 +36,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# next dev が脆弱性案内(agentUpgrade)用に生成するため、誤コミットを防ぐ
+/AGENTS.md
+
 .mcp.json
 
 # Claude Code local settings

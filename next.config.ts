@@ -16,12 +16,10 @@ const nextConfig: NextConfig = {
   // Use empty turbopack config to allow Turbopack while having webpack plugins (Serwist)
   // Serwist uses webpack for service worker generation
   turbopack: {},
-  // `next dev` が AGENTS.md を生成・更新しないようにする(公開リポジトリへの誤コミット防止)。
-  // agentUpgrade は dev / build 時の更新案内も止める。Next.js の更新は案内に従わず別途判断する。
+  // `next dev` が AGENTS.md にエージェント向けの説明を書き込まないようにする。
+  // experimental.agentUpgrade は既定(security)のまま残し、脆弱性修正の案内を受け取る。
+  // その案内用の記述が AGENTS.md に書かれるため、.gitignore で除外している。
   agentRules: false,
-  experimental: {
-    agentUpgrade: false,
-  },
   async headers() {
     // Get API URL from environment variable or use default
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';

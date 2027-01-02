@@ -5,6 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
+import { useHydrated } from '@/hooks/useHydrated';
+import { cn } from '@/lib/utils';
 
 const loginSchema = z.object({
   email: z
@@ -26,9 +28,16 @@ interface LoginFormProps {
  * React Hook Form + Zod validation (unchanged behavior), restyled for the
  * always-dark console login screen: hairline borders, mono labels, cyan
  * focus ring (#36c8d6, outline-offset 2px), zero border-radius.
+ *
+ * /login is served as static HTML, so the form is usable before React attaches
+ * `onSubmit`. A submit in that window would be a native one, and a native GET
+ * puts the password in the URL. The button therefore stays disabled until
+ * hydration (which also blocks Enter), and `method="post"` keeps the values out
+ * of the URL if something submits the form anyway (the proxy answers 403).
  */
 export function LoginForm({ onLogin }: LoginFormProps) {
   const router = useRouter();
+  const isHydrated = useHydrated();
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -69,6 +78,7 @@ export function LoginForm({ onLogin }: LoginFormProps) {
 
   return (
     <form
+      method="post"
       onSubmit={handleSubmit(onSubmit)}
       className="flex w-full max-w-[420px] flex-col gap-[26px]"
     >
@@ -132,8 +142,12 @@ export function LoginForm({ onLogin }: LoginFormProps) {
       {/* Submit Button */}
       <button
         type="submit"
-        disabled={isLoading}
-        className="min-h-[44px] w-full bg-[#36c8d6] px-[30px] py-3.5 text-center text-[14px] font-bold tracking-[.06em] text-[#0d0f10] transition-colors duration-[120ms] ease-out hover:bg-[#4fd2de] disabled:pointer-events-none disabled:opacity-50"
+        disabled={!isHydrated || isLoading}
+        className={cn(
+          'min-h-[44px] w-full bg-[#36c8d6] px-[30px] py-3.5 text-center text-[14px] font-bold tracking-[.06em] text-[#0d0f10] transition-colors duration-[120ms] ease-out hover:bg-[#4fd2de] disabled:pointer-events-none disabled:opacity-50',
+          // Dim only when hydration is slow; otherwise every load would flicker.
+          !isHydrated && 'transition-opacity delay-500 starting:disabled:opacity-100'
+        )}
       >
         {isLoading ? 'ログイン中…' : 'ログイン'}
       </button>

@@ -54,10 +54,15 @@ test.describe('Login Flow', () => {
 
     await page.getByLabel('メールアドレス').fill(TEST_CREDENTIALS.email);
     await page.getByLabel('パスワード').fill('wrong-password');
-    await page.getByRole('button', { name: 'ログイン' }).click();
 
     // The API client reacts to the 401 by clearing tokens and reloading
     // /login, so the user remains on the login page, unauthenticated.
+    // Wait for that reload: the page already looks like /login before it, and
+    // a goto() issued while it is in flight is aborted (net::ERR_ABORTED).
+    const reloaded = page.waitForEvent('load');
+    await page.getByRole('button', { name: 'ログイン' }).click();
+    await reloaded;
+
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible();
 

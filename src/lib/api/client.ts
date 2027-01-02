@@ -40,6 +40,11 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   body?: unknown;
   headers?: Record<string, string>;
+  /**
+   * Whether the endpoint needs a session (default: true). When false, a 401 is
+   * an ordinary error for the caller (e.g. wrong credentials at login), not an
+   * expired session, so it does not navigate to /login.
+   */
   requiresAuth?: boolean;
   timeout?: number;
   /** Retry configuration (set to false to disable retries) */
@@ -264,7 +269,13 @@ class ApiClient {
     endpoint: string,
     options: Omit<RequestOptions, 'retry'>
   ): Promise<T> {
-    const { method = 'GET', body, headers = {}, timeout = this.defaultTimeout } = options;
+    const {
+      method = 'GET',
+      body,
+      headers = {},
+      requiresAuth = true,
+      timeout = this.defaultTimeout,
+    } = options;
 
     // Construct full URL
     const url = `${this.baseUrl}${endpoint}`;
@@ -315,12 +326,12 @@ class ApiClient {
       // Extract and store CSRF token from response (if present)
       setCsrfTokenFromResponse(response);
 
-      // Handle authentication errors.
+      // Handle an expired or missing session.
       // The JWT lives in an HttpOnly cookie that JS cannot clear; the backend
       // treats an expired/absent cookie as unauthenticated. We just clear the
       // client-side CSRF token and bounce to /login (the proxy will also gate
       // protected routes on the missing cookie).
-      if (response.status === 401) {
+      if (response.status === 401 && requiresAuth) {
         clearCsrfToken();
 
         // Redirect to login page on client-side

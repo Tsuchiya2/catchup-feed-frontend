@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
+import * as apiErrors from '@/lib/api/errors';
 import { LoginForm } from './LoginForm';
 
 /**
@@ -62,7 +63,19 @@ export const WithError: Story = {
   args: {
     onLogin: fn(async () => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      throw new Error('Invalid email or password');
+      throw new apiErrors.ApiError('unauthorized', 401);
+    }),
+  },
+};
+
+/**
+ * Form after hitting the login rate limit
+ */
+export const RateLimited: Story = {
+  args: {
+    onLogin: fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      throw new apiErrors.ApiError('Too Many Requests', 429);
     }),
   },
 };
@@ -74,7 +87,7 @@ export const NetworkError: Story = {
   args: {
     onLogin: fn(async () => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      throw new Error('Network error. Please check your connection.');
+      throw new apiErrors.NetworkError();
     }),
   },
 };
@@ -86,7 +99,7 @@ export const ServerError: Story = {
   args: {
     onLogin: fn(async () => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      throw new Error('Server error. Please try again later.');
+      throw new apiErrors.ApiError('token generation failed', 500);
     }),
   },
 };
@@ -188,7 +201,7 @@ export const AllStates: Story = {
         <LoginForm
           onLogin={fn(async () => {
             await new Promise((resolve) => setTimeout(resolve, 500));
-            throw new Error('Invalid credentials');
+            throw new apiErrors.ApiError('unauthorized', 401);
           })}
         />
       </div>

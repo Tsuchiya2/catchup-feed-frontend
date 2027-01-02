@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
 import { useHydrated } from '@/hooks/useHydrated';
+import { ApiError, NetworkError, TimeoutError } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
 
 const loginSchema = z.object({
@@ -20,6 +21,28 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 interface LoginFormProps {
   onLogin?: (email: string, password: string) => Promise<void>;
+}
+
+/**
+ * Explain a failed login. Backend messages are English plain text, so they are
+ * never shown as is. The 401 text must not reveal which of the two was wrong.
+ */
+function getLoginErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return 'メールアドレスまたはパスワードが正しくありません。';
+    }
+    if (error.status === 429) {
+      return 'ログインの試行回数が上限に達しました。1分ほど待ってから、もう一度お試しください。';
+    }
+    if (error.isServerError()) {
+      return 'サーバーで問題が発生しました。時間をおいて、もう一度お試しください。';
+    }
+  }
+  if (error instanceof NetworkError || error instanceof TimeoutError) {
+    return 'サーバーに接続できませんでした。通信環境を確認するか、時間をおいてもう一度お試しください。';
+  }
+  return 'ログインに失敗しました。もう一度お試しください。';
 }
 
 /**
@@ -61,9 +84,7 @@ export function LoginForm({ onLogin }: LoginFormProps) {
       // Redirect to dashboard on success
       router.push('/dashboard');
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'ログインに失敗しました。もう一度お試しください。'
-      );
+      setError(getLoginErrorMessage(err));
     } finally {
       setIsLoading(false);
     }

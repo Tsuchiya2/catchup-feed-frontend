@@ -29,6 +29,7 @@ export default defineConfig({
     // 使い回すと古いビルドを検査してしまう。
     reuseExistingServer: false,
     timeout: 300 * 1000,
-    env: { NEXT_PUBLIC_API_URL: MOCK_API_URL },
+    // ログの設定は空にして、手元の .env に左右されない既定値で検査する。
+    env: { NEXT_PUBLIC_API_URL: MOCK_API_URL, NEXT_PUBLIC_LOG_LEVEL: '', NEXT_PUBLIC_LOG_FORMAT: '' },
   },
 });

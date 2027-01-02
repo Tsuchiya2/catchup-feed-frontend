@@ -90,7 +90,7 @@
 | **フォーム** | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) |
 | **認証** | JWT([jose](https://github.com/panva/jose))— backend 発行の HttpOnly cookie を `proxy.ts` が検証(D-22) |
 | **PWA** | [Serwist](https://serwist.pages.dev/) (Service Worker) |
-| **テーマ** | [next-themes](https://github.com/pacocoursey/next-themes)(ダークモード) |
+| **テーマ** | [next-themes](https://github.com/pacocoursey/next-themes)(ダークモード。OS 設定に追従し、手動の切り替えは持たない) |
 | **API 型生成** | [openapi-typescript](https://openapi-ts.pages.dev/) + [swagger2openapi](https://github.com/Mermade/oas-kit)(Swagger 2.0 → OpenAPI 3 変換) |
 | **テスト** | [Vitest 4](https://vitest.dev/) + [Testing Library](https://testing-library.com/) + [Playwright](https://playwright.dev/) |
 | **UI カタログ** | [Storybook 10](https://storybook.js.org/) |
@@ -172,13 +172,11 @@ npm run generate:api -- http://localhost:8080/swagger/doc.json
 |------|-----------|------|
 | `NODE_ENV` | `development` | 実行環境 |
 | `NEXT_PUBLIC_API_URL` | `http://app:8080` | バックエンド API の URL |
-| `NEXT_PUBLIC_API_TIMEOUT` | `30000` | API タイムアウト(ms) |
-| `NEXT_PUBLIC_API_RETRY_ATTEMPTS` | `3` | API リトライ回数 |
-| `NEXT_PUBLIC_API_RETRY_DELAY` | `1000` | リトライ間隔(ms) |
-| `NEXT_PUBLIC_APP_NAME` / `NEXT_PUBLIC_APP_SHORT_NAME` | — | アプリ名(メタデータ / PWA マニフェスト) |
 | `NEXT_PUBLIC_APP_URL` | — | 公開 URL(メタデータ / OGP) |
-| `NEXT_PUBLIC_FEATURE_DARK_MODE` | `true` | ダークモード(OS 設定に追従。手動トグルは持たない) |
-| `NEXT_PUBLIC_LOG_LEVEL` / `NEXT_PUBLIC_LOG_FORMAT` | `debug` / `pretty` | ロギング |
+| `NEXT_PUBLIC_LOG_LEVEL` | 未設定(開発 `debug` / 本番 `warn`) | 出力するログの最低レベル |
+| `NEXT_PUBLIC_LOG_FORMAT` | 未設定(開発 `pretty` / 本番 `json`) | ログの形式 |
+
+API のタイムアウト(30 秒)と自動再送(GET のみ、最大 3 回)は `src/lib/api/client.ts` に固定しており、環境変数では変えられません。
 
 認証まわりの環境変数はありません。JWT は backend が HttpOnly cookie で発行するため、フロントに保存も更新もありません(D-22。cookie の Domain は backend の `AUTH_COOKIE_DOMAIN`)。
 

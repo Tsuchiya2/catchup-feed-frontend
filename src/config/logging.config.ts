@@ -1,34 +1,27 @@
 /**
  * Logging Configuration
  *
- * Centralized logging configuration for log level filtering,
- * output formatting, and sampling.
+ * Log level filtering, output formatting, and sampling for `@/lib/logger`.
+ *
+ * Every variable is read as a literal `process.env.X`. Next.js only inlines
+ * that form into the browser bundle; `process.env[key]` is always undefined
+ * there, so production used to fall back to the development defaults.
  *
  * @module config/logging
  */
 
-/**
- * Log Levels
- */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
-/**
- * Log Output Format
- */
+/** Log output format */
 export type LogFormat = 'json' | 'pretty';
 
-/**
- * Logging Configuration
- */
 export interface LoggingConfig {
-  /** Current log level */
+  /** Lowest level that is logged */
   level: LogLevel;
   /** Log output format */
   format: LogFormat;
-  /** Sample rate (0.0 to 1.0) - 1.0 means log everything */
+  /** Sample rate (0.0 to 1.0) - 1.0 means log everything. Errors are never sampled. */
   sampleRate: number;
-  /** Enable console output */
-  enableConsole: boolean;
 }
 
 /**
@@ -42,124 +35,38 @@ export const logLevels: Record<LogLevel, number> = {
   error: 3,
 };
 
-/**
- * Get environment variable with fallback
- */
-function getEnvVar(key: string, defaultValue: string): string {
-  if (typeof process !== 'undefined' && process.env) {
-    return process.env[key] ?? defaultValue;
-  }
-  return defaultValue;
-}
-
-/**
- * Get boolean environment variable
- */
-function getEnvBool(key: string, defaultValue: boolean): boolean {
-  const value = getEnvVar(key, String(defaultValue));
-  return value === 'true' || value === '1';
-}
-
-/**
- * Get number environment variable
- */
-function getEnvNumber(key: string, defaultValue: number): number {
-  const value = getEnvVar(key, String(defaultValue));
-  const parsed = Number(value);
-  return isNaN(parsed) ? defaultValue : parsed;
-}
-
-/**
- * Validate log level
- */
-function validateLogLevel(level: string): LogLevel {
-  const validLevels: LogLevel[] = ['debug', 'info', 'warn', 'error'];
-  if (validLevels.includes(level as LogLevel)) {
-    return level as LogLevel;
-  }
-  return 'info'; // Default fallback
-}
-
-/**
- * Validate log format
- */
-function validateLogFormat(format: string): LogFormat {
-  const validFormats: LogFormat[] = ['json', 'pretty'];
-  if (validFormats.includes(format as LogFormat)) {
-    return format as LogFormat;
-  }
-  return 'json'; // Default fallback
-}
-
-/**
- * Get log level based on environment
- */
+/** An unset or unknown NEXT_PUBLIC_LOG_LEVEL falls back to the environment's default. */
 function getLogLevel(): LogLevel {
-  const nodeEnv = getEnvVar('NODE_ENV', 'development');
-  const configuredLevel = getEnvVar('NEXT_PUBLIC_LOG_LEVEL', '');
-
-  if (configuredLevel) {
-    return validateLogLevel(configuredLevel);
+  const configured = process.env.NEXT_PUBLIC_LOG_LEVEL;
+  if (configured && Object.hasOwn(logLevels, configured)) {
+    return configured as LogLevel;
   }
 
-  // Environment-based defaults
-  switch (nodeEnv) {
+  switch (process.env.NODE_ENV) {
     case 'production':
       return 'warn';
     case 'test':
       return 'error';
-    case 'development':
     default:
       return 'debug';
   }
 }
 
-/**
- * Get log format based on environment
- */
 function getLogFormat(): LogFormat {
-  const nodeEnv = getEnvVar('NODE_ENV', 'development');
-  const configuredFormat = getEnvVar('NEXT_PUBLIC_LOG_FORMAT', '');
-
-  if (configuredFormat) {
-    return validateLogFormat(configuredFormat);
+  const configured = process.env.NEXT_PUBLIC_LOG_FORMAT;
+  if (configured === 'json' || configured === 'pretty') {
+    return configured;
   }
-
-  // Environment-based defaults
-  return nodeEnv === 'production' ? 'json' : 'pretty';
+  return process.env.NODE_ENV === 'production' ? 'json' : 'pretty';
 }
 
-/**
- * Logging Configuration Object
- */
+function getSampleRate(): number {
+  const rate = Number(process.env.NEXT_PUBLIC_LOG_SAMPLE_RATE || 1);
+  return Number.isNaN(rate) ? 1 : rate;
+}
+
 export const loggingConfig: LoggingConfig = {
   level: getLogLevel(),
   format: getLogFormat(),
-  sampleRate: getEnvNumber('NEXT_PUBLIC_LOG_SAMPLE_RATE', 1.0),
-  enableConsole: getEnvBool('NEXT_PUBLIC_LOG_ENABLE_CONSOLE', true),
+  sampleRate: getSampleRate(),
 };
-
-/**
- * Check if a log level should be logged based on current configuration
- *
- * @param level - Log level to check
- * @returns True if the level should be logged
- */
-export function shouldLogLevel(level: LogLevel): boolean {
-  return logLevels[level] >= logLevels[loggingConfig.level];
-}
-
-/**
- * Check if a log should be sampled (randomly included)
- *
- * @returns True if the log should be included based on sample rate
- */
-export function shouldSample(): boolean {
-  if (loggingConfig.sampleRate >= 1.0) {
-    return true;
-  }
-  if (loggingConfig.sampleRate <= 0) {
-    return false;
-  }
-  return Math.random() < loggingConfig.sampleRate;
-}

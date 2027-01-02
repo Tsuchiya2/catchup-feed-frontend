@@ -26,6 +26,7 @@ export interface ArticleSearchParams {
   limit?: number;
 }
 import { validateArticle, normalizeSourceName } from '@/utils/article';
+import { logger } from '@/lib/logger';
 import { ArticleMigrationLogger } from '@/utils/logger';
 
 /**
@@ -174,7 +175,7 @@ export async function getArticles(query?: ArticlesQuery): Promise<PaginatedArtic
 
     const perfMeasure = performance.getEntriesByName('API: getArticles')[0];
     if (perfMeasure) {
-      console.log(`[Performance] getArticles completed in ${perfMeasure.duration.toFixed(2)}ms`, {
+      logger.debug(`[Performance] getArticles completed in ${perfMeasure.duration.toFixed(2)}ms`, {
         endpoint,
         itemCount: validatedArticles.length,
         pagination: response.pagination,
@@ -293,7 +294,7 @@ export async function searchArticles(
 
     const perfMeasure = performance.getEntriesByName('API: searchArticles')[0];
     if (perfMeasure) {
-      console.log(
+      logger.debug(
         `[Performance] searchArticles completed in ${perfMeasure.duration.toFixed(2)}ms`,
         {
           endpoint,

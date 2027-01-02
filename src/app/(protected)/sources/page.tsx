@@ -26,8 +26,8 @@ import {
 import { ERROR_MESSAGES } from '@/utils/errorMessages';
 import type { Source } from '@/types/api';
 
-/** Only the search can be rejected, and the backend masks the reason. */
-const LOAD_STATUS_MESSAGES = { 400: ERROR_MESSAGES.KEYWORD_INVALID };
+/** The backend masks why it rejected a search; only the keyword can be the cause. */
+const SEARCH_STATUS_MESSAGES = { 400: ERROR_MESSAGES.KEYWORD_INVALID };
 
 /**
  * Sources List Page Content
@@ -227,7 +227,11 @@ function SourcesPageContent() {
 
       {/* Error State */}
       {error && (
-        <ErrorMessage error={error} statusMessages={LOAD_STATUS_MESSAGES} onRetry={refetch} />
+        <ErrorMessage
+          error={error}
+          statusMessages={isSearchMode ? SEARCH_STATUS_MESSAGES : undefined}
+          onRetry={refetch}
+        />
       )}
 
       {/* Loading State */}

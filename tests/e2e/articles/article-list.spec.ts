@@ -1,5 +1,5 @@
 import { test, expect } from '../support/test';
-import { fulfillJsonError } from '../support/api-mock';
+import { fulfillJsonError, MOCK_API_URL } from '../support/api-mock';
 
 test.describe('Article List', () => {
   test.beforeEach(async ({ authenticated: _auth }) => {});
@@ -44,9 +44,9 @@ test.describe('Article List', () => {
   });
 
   test('should show an error message when the API fails', async ({ page }) => {
-    await page.route(/\/articles\?/, (route) => fulfillJsonError(route, 400, { error: 'boom' }));
+    await page.route(`${MOCK_API_URL}/articles?*`, (route) => fulfillJsonError(route, 400, { error: 'boom' }));
     await page.goto('/articles');
 
-    await expect(page.getByText(/失敗|エラー|boom/i).first()).toBeVisible();
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('入力内容に問題がある');
   });
 });

@@ -5,6 +5,8 @@
  * Provides consistent logging format for debugging and monitoring.
  */
 
+import { logger } from '@/lib/logger';
+
 /**
  * Logger for article migration events.
  * Used to track source_name field handling during migration period.
@@ -26,11 +28,7 @@ export const ArticleMigrationLogger = {
    * Logs validation failure for an article.
    */
   errorValidationFailed(articleId: number, error: string): void {
-    console.error(`[ArticleMigration] Validation failed for article ${articleId}: ${error}`, {
-      articleId,
-      error,
-      timestamp: new Date().toISOString(),
-    });
+    logger.error(`[ArticleMigration] Validation failed for article ${articleId}: ${error}`);
   },
 
   /**

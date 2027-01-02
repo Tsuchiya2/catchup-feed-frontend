@@ -35,11 +35,11 @@ export const ERROR_MESSAGES = {
   PASSWORD_TOO_LONG: `${VIEWER_LIMITS.PASSWORD_MAX_BYTES} バイト(半角 ${VIEWER_LIMITS.PASSWORD_MAX_BYTES} 文字)以内にしてください`,
   FEED_URL_TAKEN:
     'このフィード URL はすでに登録されています。別の URL を入力するか、登録済みのソースを確認してください。',
-  /** On edit the URL can also belong to a deleted source, which adding it restores. */
+  /** On edit the URL can also belong to a deleted source, which can only be added again. */
   FEED_URL_TAKEN_ON_EDIT:
-    'このフィード URL はすでに登録されています。別の URL を入力してください。一覧に見当たらない場合は、以前に削除したソースの URL です。「ソースを追加」から登録すると元に戻せます。',
+    'このフィード URL はすでに登録されています。別の URL を入力してください。一覧に見当たらない場合は、以前に削除したソースの URL です。「ソースを追加」から登録し直すと、また使えます。',
   SOURCE_NOT_SAVED:
-    'ソースを保存できませんでした。フィード URL が、まだ登録されておらず、インターネットに公開されている http(s):// の URL かを確認してください。問題がなければ、時間をおいてもう一度お試しください。',
+    'ソースを保存できませんでした。フィード URL を確認してください。使えるのは、インターネットに公開されている http(s):// の URL だけです。',
   EMAIL_TAKEN:
     'このメールアドレスは、すでに別の視聴者に登録されています。別のメールアドレスを入力してください。',
   KEYWORD_INVALID:
@@ -51,19 +51,18 @@ export const ERROR_MESSAGES = {
   UNEXPECTED: '予期しない問題が発生しました。時間をおいて、もう一度お試しください。',
 } as const;
 
-const ID_INVALID = '対象を特定できませんでした。一覧から開き直して、もう一度お試しください。';
-
 /**
  * Backend messages (an API contract, kept in English — D-55) and their text on
- * screen. Keys are the Go error constants verbatim. The backend masks the ones
- * without a word such as "invalid" as "internal server error" even on a 4xx
- * (respond.SafeError), so a screen that can say more passes `statusMessages`.
+ * screen. Keys are the Go error constants verbatim, and only those that arrive:
+ * the backend masks a message without a word such as "invalid" as "internal
+ * server error" even on a 4xx (respond.SafeError). Masked ones (any 403, a
+ * duplicate viewer email, most feed URL checks) get a text by status, and a
+ * screen that can say more passes `statusMessages`.
  */
 const SERVER_MESSAGES: ReadonlyMap<string, string> = new Map([
   // Friends and viewers
   ['name is required', `${ERROR_MESSAGES.NAME_REQUIRED}。`],
   ['email is invalid', `${ERROR_MESSAGES.EMAIL_INVALID}。入力した内容を確認してください。`],
-  ['email is already registered', ERROR_MESSAGES.EMAIL_TAKEN],
   [
     'password is required and must be at least 8 characters',
     `パスワードは ${ERROR_MESSAGES.PASSWORD_TOO_SHORT}。`,
@@ -86,32 +85,17 @@ const SERVER_MESSAGES: ReadonlyMap<string, string> = new Map([
   ],
   ['source with this feed URL already exists', ERROR_MESSAGES.FEED_URL_TAKEN],
   ['name, feedURL and category required', '名前・フィード URL・カテゴリをすべて入力してください。'],
-  ["validation error on field 'name': is required", `${ERROR_MESSAGES.NAME_REQUIRED}。`],
-  ["validation error on field 'feedURL': is required", `${ERROR_MESSAGES.URL_REQUIRED}。`],
-  ["validation error on field 'category': is required", `${ERROR_MESSAGES.CATEGORY_REQUIRED}。`],
   [
     "validation error on field 'kind': must be one of rss, youtube, podcast, newsletter",
     '種別を選び直してください。',
   ],
-  ["validation error on field 'id': must be positive", ID_INVALID],
-  ['URL is required', `${ERROR_MESSAGES.URL_REQUIRED}。`],
-  ['url must not exceed 2048 characters', `${ERROR_MESSAGES.URL_MAX_LENGTH}。`],
-  [
-    'url cannot point to private network',
-    'このフィード URL は、家庭内や社内などの閉じたネットワークを指しているため使えません。インターネットに公開されている URL を入力してください。',
-  ],
   // Articles and shared
-  [
-    'article not found',
-    'この記事は見つかりませんでした。すでに削除されている可能性があります。一覧を確認してください。',
-  ],
   [
     'invalid date range: from date must be before or equal to to date',
     '終了日は開始日以降にしてください。',
   ],
-  ['invalid id', ID_INVALID],
-  ['invalid article ID', ID_INVALID],
-  ['forbidden', 'この操作を行う権限がありません。'],
+  ['keywords cannot be empty', '検索キーワードを入力してください。'],
+  ['invalid id', '対象を特定できませんでした。一覧から開き直して、もう一度お試しください。'],
 ]);
 
 /** Wrappers whose remainder varies (it quotes the input), so only the wrapper is matched. */
@@ -162,7 +146,7 @@ const CHECK_BEFORE_RETRY =
  * After a connection failure, timeout or 5xx, a write may still have been
  * applied with only its response lost, and the text says so. Known 4xx messages
  * are translated; unknown ones become a text per status. The original is left
- * to {@link logUntranslatedError}.
+ * to {@link logRequestError}.
  *
  * @param error - Error thrown by the API client
  * @param afterUnknownWrite - What to do when a write may have been applied
@@ -215,23 +199,26 @@ function redact(message: string): string {
 }
 
 /**
- * Logs the original message of an error that the screen shows only as a general
- * text. 401 is left out: it is a wrong password or an expired session.
+ * Logs what the screen does not say: the operation, the status and the original
+ * message. Left out are a 401 (a wrong password or an expired session), a
+ * translated 4xx, and a connection failure, which the browser reports itself.
  */
-export function logUntranslatedError(error: unknown): void {
+export function logRequestError(error: unknown): void {
+  if (error instanceof DisplayError || error instanceof NetworkError) {
+    return;
+  }
   if (error instanceof ApiError) {
-    if (error.isClientError() && !error.isAuthError() && !translateServerMessage(error.message)) {
-      logger.warn('Untranslated API error', {
+    if (error.isAuthError()) {
+      return;
+    }
+    if (error.isServerError() || !translateServerMessage(error.message)) {
+      logger.warn(error.isServerError() ? 'Server error' : 'Untranslated API error', {
+        operation: error.operation,
         status: error.status,
         original: redact(error.message),
       });
     }
-  } else if (
-    error instanceof Error &&
-    !(error instanceof DisplayError) &&
-    !(error instanceof NetworkError) &&
-    !(error instanceof TimeoutError)
-  ) {
+  } else if (error instanceof Error) {
     logger.warn('Unexpected error', { name: error.name, original: redact(error.message) });
   }
 }

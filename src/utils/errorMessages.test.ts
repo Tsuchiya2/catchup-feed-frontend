@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, DisplayError, NetworkError, TimeoutError } from '@/lib/api/errors';
 import { logger } from '@/lib/logger';
-import { ERROR_MESSAGES, getErrorMessage, logUntranslatedError } from './errorMessages';
+import { ERROR_MESSAGES, getErrorMessage, logRequestError } from './errorMessages';
 
 const RAW = 'Failed to connect to https://api.example.test/sources';
 
@@ -33,11 +33,10 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage(error, '別の案内。')).toMatch(/。別の案内。$/);
   });
 
-  // The backend's messages. Some are masked as "internal server error" today.
+  // Only what arrives: the backend masks the rest as "internal server error".
   it.each([
     [400, 'name is required', '名前を入力'],
     [400, 'email is invalid', 'メールアドレスの形式'],
-    [409, 'email is already registered', 'すでに別の視聴者に登録'],
     [400, 'password is required and must be at least 8 characters', 'パスワードは 8 バイト'],
     [400, 'password is invalid: must be at most 72 bytes', 'パスワードは 72 バイト'],
     [404, 'viewer not found', 'この視聴者は見つかりません'],
@@ -45,46 +44,21 @@ describe('getErrorMessage', () => {
     [404, 'token not found', 'このトークンは見つかりません'],
     [409, 'token cannot be issued: subscriber is deactivated', 'この友人は無効化されている'],
     [404, 'source not found', 'このソースは見つかりません'],
-    [400, 'source with this feed URL already exists', 'このフィード URL はすでに登録'],
+    [409, 'source with this feed URL already exists', 'このフィード URL はすでに登録'],
     [400, 'name, feedURL and category required', '名前・フィード URL・カテゴリ'],
-    [400, "validation error on field 'name': is required", '名前を入力'],
-    [400, "validation error on field 'feedURL': is required", 'フィード URL を入力'],
-    [400, "validation error on field 'category': is required", 'カテゴリを入力'],
     [
       400,
       "validation error on field 'kind': must be one of rss, youtube, podcast, newsletter",
       '種別',
-    ],
-    [400, "validation error on field 'id': must be positive", '対象を特定できません'],
-    [400, "validate feed URL: validation error on field 'url': URL is required", 'を入力'],
-    [
-      400,
-      "validate feed URL: validation error on field 'url': url must not exceed 2048 characters",
-      '2048 文字以内',
-    ],
-    [
-      400,
-      "validate feed URL: validation error on field 'url': URL must use http or https scheme",
-      'フィード URL の形式',
-    ],
-    [
-      400,
-      "validate feed URL: validation error on field 'url': URL must have a valid host",
-      'フィード URL の形式',
     ],
     [
       400,
       'validate feed URL: parse URL: parse "https://a b/": invalid character " " in host name',
       'フィード URL の形式',
     ],
-    [
-      400,
-      "validate feed URL: validation error on field 'url': url cannot point to private network",
-      '閉じたネットワーク',
-    ],
-    [404, 'article not found', 'この記事は見つかりません'],
     [400, 'invalid id', '対象を特定できません'],
-    [400, 'invalid article ID', '対象を特定できません'],
+    [400, 'keywords cannot be empty', '検索キーワードを入力してください'],
+    [400, 'invalid keyword: keywords cannot be empty', '検索キーワードを入力してください'],
     [400, 'invalid keyword: too many keywords: got 11, maximum 10 allowed', '検索キーワード'],
     [
       400,
@@ -94,7 +68,6 @@ describe('getErrorMessage', () => {
     [400, "invalid from date: invalid date format 'x': expected ISO 8601 format", '開始日'],
     [400, "invalid to date: invalid date format 'x': expected ISO 8601 format", '終了日の形式'],
     [400, 'invalid date range: from date must be before or equal to to date', '終了日は開始日以降'],
-    [403, 'forbidden', '権限がありません'],
   ])('translates %i "%s"', (status, original, expected) => {
     const message = getErrorMessage(write(original, status));
     expect(message).toContain(expected);
@@ -102,8 +75,8 @@ describe('getErrorMessage', () => {
   });
 
   it('finds the cause behind a context added later', () => {
-    expect(getErrorMessage(write('update viewer: email is already registered', 409))).toBe(
-      getErrorMessage(write('email is already registered', 409))
+    expect(getErrorMessage(write('update viewer: email is invalid', 400))).toBe(
+      getErrorMessage(write('email is invalid', 400))
     );
   });
 
@@ -146,26 +119,42 @@ describe('getErrorMessage', () => {
   });
 });
 
-describe('logUntranslatedError', () => {
+describe('logRequestError', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('logs the original of an unknown 4xx, without user input or secrets', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    logUntranslatedError(
-      write(
+    logRequestError(
+      new ApiError(
         `bad value "it's private" for a@example.test at https://u:p@example.test/x ${'k'.repeat(43)} rejected`,
-        422
+        422,
+        undefined,
+        true,
+        'PUT /sources/1'
       )
     );
     expect(warn).toHaveBeenCalledExactlyOnceWith('Untranslated API error', {
+      operation: 'PUT /sources/1',
       status: 422,
       original: 'bad value "…" for [email] at [url] [token] rejected',
     });
   });
 
+  it('logs the operation and the status of a 5xx', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+    logRequestError(
+      new ApiError('internal server error', 503, undefined, false, 'GET /articles/search')
+    );
+    expect(warn).toHaveBeenCalledExactlyOnceWith('Server error', {
+      operation: 'GET /articles/search',
+      status: 503,
+      original: 'internal server error',
+    });
+  });
+
   it('logs an unexpected error', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    logUntranslatedError(new Error('Invalid paginated response from /articles?keyword=x'));
+    logRequestError(new Error('Invalid paginated response from /articles?keyword=x'));
     expect(warn).toHaveBeenCalledExactlyOnceWith('Unexpected error', {
       name: 'Error',
       original: 'Invalid paginated response from /articles?…',
@@ -175,12 +164,11 @@ describe('logUntranslatedError', () => {
   it.each([
     ['a translated message', write('email is invalid', 400)],
     ['401', new ApiError('Request failed with status 401', 401)],
-    ['5xx', write('internal server error', 500)],
     ['a connection failure', new NetworkError(RAW)],
     ['a message written for the user', new DisplayError(ERROR_MESSAGES.VIEWER_NOT_FOUND)],
   ])('does not log %s', (_name, error) => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    logUntranslatedError(error);
+    logRequestError(error);
     expect(warn).not.toHaveBeenCalled();
   });
 });

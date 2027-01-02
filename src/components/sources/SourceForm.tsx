@@ -26,11 +26,7 @@ import type { SourceKind } from '@/types/api';
  */
 type TextField = Exclude<keyof SourceFormData, 'kind'>;
 
-/**
- * Texts for a rejected save. The backend masks most URL problems as 400
- * "internal server error"; before D-55 it did the same for a DB failure and a
- * duplicate on edit, which are now 500 and 409.
- */
+/** Texts for a rejected save. A 400 is a feed URL problem whose reason the backend masks. */
 const SAVE_STATUS_MESSAGES = {
   create: { 400: ERROR_MESSAGES.SOURCE_NOT_SAVED, 409: ERROR_MESSAGES.FEED_URL_TAKEN },
   edit: { 400: ERROR_MESSAGES.SOURCE_NOT_SAVED, 409: ERROR_MESSAGES.FEED_URL_TAKEN_ON_EDIT },

@@ -683,26 +683,16 @@ describe('SourceForm', () => {
       ).toBeInTheDocument();
     });
 
-    // Old backends: 400 for everything. Later ones: 409 for a duplicate, 500 for a failure (D-55).
     it.each([
+      // The backend masks why it rejected the URL
       [
         400,
         'internal server error',
-        /^ソースを保存できませんでした。フィード URL が、まだ登録されておらず/,
+        /^ソースを保存できませんでした。フィード URL を確認してください。/,
       ],
-      [
-        400,
-        'source with this feed URL already exists',
-        /^このフィード URL はすでに登録されています/,
-      ],
-      [409, 'source with this feed URL already exists', /以前に削除したソースの URL です/],
-      [409, 'reworded by a later backend', /以前に削除したソースの URL です/],
+      [409, 'source with this feed URL already exists', /登録し直すと、また使えます。$/],
+      [409, 'reworded by a later backend', /登録し直すと、また使えます。$/],
       [500, 'internal server error', /^サーバーで問題が発生しました。操作は完了している場合が/],
-      [
-        400,
-        "validate feed URL: validation error on field 'url': url cannot point to private network",
-        /インターネットに公開されている URL を入力してください。$/,
-      ],
     ])('explains a rejected save: %i %s', (status, message, expected) => {
       render(
         <SourceForm

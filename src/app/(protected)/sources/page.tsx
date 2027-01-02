@@ -26,7 +26,7 @@ import {
 import { ERROR_MESSAGES } from '@/utils/errorMessages';
 import type { Source } from '@/types/api';
 
-/** The backend masks why it rejected a search; only the keyword can be the cause. */
+/** The backend masks a too long keyword or too many; a blank one is never sent. */
 const SEARCH_STATUS_MESSAGES = { 400: ERROR_MESSAGES.KEYWORD_INVALID };
 
 /**
@@ -85,8 +85,9 @@ function SourcesPageContent() {
   React.useEffect(() => {
     const params = new URLSearchParams();
 
-    if (searchState.keyword) {
-      params.set('keyword', searchState.keyword);
+    const { keyword } = toSearchParams(searchState);
+    if (keyword) {
+      params.set('keyword', keyword);
     }
     if (searchState.category) {
       params.set('category', searchState.category);

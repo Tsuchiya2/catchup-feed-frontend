@@ -114,8 +114,9 @@ function ArticlesPageContent() {
   React.useEffect(() => {
     const params = new URLSearchParams();
 
-    if (searchState.keyword) {
-      params.set('keyword', searchState.keyword);
+    const { keyword } = toSearchParams(searchState);
+    if (keyword) {
+      params.set('keyword', keyword);
     }
     if (searchState.sourceId) {
       params.set('source_id', searchState.sourceId.toString());

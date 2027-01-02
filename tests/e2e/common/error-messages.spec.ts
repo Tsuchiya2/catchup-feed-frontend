@@ -75,7 +75,7 @@ const writes: {
     name: 'ソースの追加',
     path: '/sources',
     act: addSource,
-    status: 400,
+    status: 409,
     error: 'source with this feed URL already exists',
     shown: 'このフィード URL はすでに登録されています',
   },
@@ -85,7 +85,7 @@ const writes: {
     act: editSource,
     status: 409,
     error: 'source with this feed URL already exists',
-    shown: '以前に削除したソースの URL です',
+    shown: '登録し直すと、また使えます',
   },
   {
     name: 'ソースの編集(理由が伏せられた 400)',

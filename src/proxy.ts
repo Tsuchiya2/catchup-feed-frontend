@@ -6,8 +6,8 @@
  * unauthenticated users to the login page. It also validates CSRF tokens for state-changing
  * requests (POST, PUT, PATCH, DELETE).
  *
- * NOTE: Next.js proxy functions run on the Edge runtime, which doesn't have access to localStorage.
- * This proxy validates token expiration and handles route protection.
+ * NOTE: Next.js proxy functions run on the server (Node.js runtime), which doesn't have access to
+ * localStorage. This proxy validates token expiration and handles route protection.
  *
  * Next.js 16 Changes:
  * - Renamed from `middleware` to `proxy` per Next.js 16 specification
@@ -123,6 +123,44 @@ function getTokenRole(token: string): string | null {
 }
 
 /**
+ * Resolve the post-login destination from the `redirect` query parameter.
+ *
+ * Only paths inside this site are accepted; anything else falls back to
+ * /dashboard. The value is judged after URL resolution, because the URL parser
+ * rewrites backslashes, control characters and dot segments.
+ *
+ * @param redirectParam - raw `redirect` value (normally a pathname set by this proxy)
+ * @param requestUrl - URL of the current request
+ * @returns a same-origin URL that is never /login itself
+ */
+function resolveLoginRedirect(redirectParam: string | null, requestUrl: string): URL {
+  const fallback = new URL('/dashboard', requestUrl);
+  if (!redirectParam?.startsWith('/')) {
+    return fallback;
+  }
+
+  let target: URL;
+  try {
+    target = new URL(redirectParam, requestUrl);
+  } catch {
+    return fallback;
+  }
+
+  const { origin } = fallback;
+  // Next.js strips the origin from same-origin Location headers, so what follows
+  // it must be a plain path: no credentials, and no leading `//`, which a browser
+  // would read as another host.
+  const isInternalPath =
+    target.origin === origin &&
+    target.href.startsWith(`${origin}/`) &&
+    !target.pathname.startsWith('//');
+  // Going back to /login would only bounce through this redirect again.
+  const isLoginPage = /^\/login\/*$/.test(target.pathname);
+
+  return isInternalPath && !isLoginPage ? target : fallback;
+}
+
+/**
  * Next.js 16 Proxy Function
  *
  * Handles authentication, CSRF protection, and route access control.
@@ -189,8 +227,7 @@ export function proxy(request: NextRequest) {
       }
       // Check if there's a redirect parameter
       const redirectParam = request.nextUrl.searchParams.get('redirect');
-      const dashboardUrl = new URL(redirectParam || '/dashboard', request.url);
-      return NextResponse.redirect(dashboardUrl);
+      return NextResponse.redirect(resolveLoginRedirect(redirectParam, request.url));
     }
 
     // Phase 3: Set CSRF token for authenticated users and login page

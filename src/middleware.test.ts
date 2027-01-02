@@ -676,6 +676,80 @@ describe('Proxy Function - CSRF Protection Integration Tests', () => {
       expect(response.headers.get('location')).toContain('/articles');
     });
 
+    describe('login redirect destination', () => {
+      const origin = 'http://localhost:3000';
+
+      const redirectFromLogin = async (query: string) => {
+        const request = new NextRequest(`${origin}/login${query}`, { method: 'GET' });
+        request.cookies.set('catchup_feed_auth_token', mockValidToken);
+
+        const { decodeJwt } = await import('jose');
+        vi.mocked(decodeJwt).mockReturnValue({
+          exp: Math.floor(Date.now() / 1000) + 3600,
+          role: 'admin',
+        });
+
+        const response = proxy(request);
+        expect(response.status).toBe(307);
+        return response.headers.get('location');
+      };
+
+      it.each([
+        ['/articles/12'],
+        ['/articles?page=2&q=a%20b'],
+        ['/articles/12#summary'],
+        ['/sources?next=https://example.com/'],
+        ['/login-history'],
+      ])('keeps the internal path %j', async (value) => {
+        expect(await redirectFromLogin(`?redirect=${encodeURIComponent(value)}`)).toBe(
+          `${origin}${value}`
+        );
+      });
+
+      it.each([
+        ['absolute URL', 'https://example.com/'],
+        ['absolute URL without slashes', 'https:example.com'],
+        ['same-origin absolute URL', 'http://localhost:3000/articles'],
+        ['protocol-relative URL', '//example.com/'],
+        ['slash + backslash', '/\\example.com/'],
+        ['double backslash', '\\\\example.com/'],
+        ['tab between slashes', '/\t/example.com/'],
+        ['newline between slashes', '/\n/example.com/'],
+        ['carriage return between slashes', '/\r/example.com/'],
+        ['leading whitespace', ' //example.com/'],
+        ['leading tab', '\t//example.com/'],
+        // 解決後もオリジンは自サイトのままだが、パスが `//` で始まる形
+        ['dot segment before a double slash', '/.//example.com/'],
+        ['parent segment before a double slash', '/articles/..//example.com/'],
+        ['dot segment before a backslash', '/./\\example.com/'],
+        ['same origin with credentials', '//user:pass@localhost:3000/articles'],
+        ['unparsable URL', '//['],
+        ['javascript: URL', 'javascript:alert(1)'],
+        ['data: URL', 'data:text/html,hello'],
+        ['empty value', ''],
+        ['path without a leading slash', 'articles'],
+        ['/login itself', '/login'],
+        ['/login with a trailing slash', '/login/'],
+        ['/login with a nested redirect', '/login?redirect=/login'],
+        ['/login via a parent segment', '/articles/../login'],
+      ])('falls back to /dashboard: %s', async (_name, value) => {
+        expect(await redirectFromLogin(`?redirect=${encodeURIComponent(value)}`)).toBe(
+          `${origin}/dashboard`
+        );
+      });
+
+      it('validates the first value when the parameter is repeated', async () => {
+        const external = encodeURIComponent('https://example.com/');
+
+        expect(await redirectFromLogin(`?redirect=${external}&redirect=/articles`)).toBe(
+          `${origin}/dashboard`
+        );
+        expect(await redirectFromLogin(`?redirect=/articles&redirect=${external}`)).toBe(
+          `${origin}/articles`
+        );
+      });
+    });
+
     it('should handle invalid JWT token format when accessing protected route', async () => {
       // Arrange
       const request = new NextRequest('http://localhost:3000/dashboard', {

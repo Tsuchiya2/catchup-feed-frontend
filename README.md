@@ -133,7 +133,7 @@ docker compose logs -f web
 | コマンド | 内容 |
 |----------|------|
 | `npm run dev` | 開発サーバー起動 |
-| `npm run build` / `npm run start` | 本番ビルド / 本番起動(**ビルドは webpack**。Turbopack では `@serwist/next` の Service Worker 生成が走らず PWA が壊れるため、意図的に維持 — D-23) |
+| `npm run build` / `npm run start` | 本番ビルド / 本番起動(ビルドは `next build`(Turbopack)の後に `serwist build` で Service Worker `public/sw.js` を生成する。`next build` だけでは PWA が動かない — D-54) |
 | `npm run lint` | ESLint(`--max-warnings 0`。警告ゼロが完了条件) |
 | `npm run lint:fix` | ESLint 自動修正 |
 | `npm run format` / `npm run format:check` | Prettier 整形 / チェック |
@@ -141,8 +141,9 @@ docker compose logs -f web
 | `npm run test` | Vitest(ユニット/統合) |
 | `npm run test:coverage` | カバレッジ付きテスト |
 | `npm run test:e2e` | Playwright(E2E) |
+| `npm run test:pwa` | Playwright(本番ビルドの Service Worker。登録・precache・オフライン・機微 API の非保存) |
 | `npm run storybook` / `npm run build-storybook` | Storybook 起動 / ビルド |
-| `npm run analyze` | バンドル解析ビルド |
+| `npm run analyze` | バンドル解析(`next analyze`。結果をブラウザで開く) |
 
 ---
 
@@ -190,6 +191,7 @@ npm run generate:api -- http://localhost:8080/swagger/doc.json
 npm run test            # Vitest(ユニット/統合)
 npm run test:coverage   # カバレッジ
 npm run test:e2e        # Playwright(E2E)
+npm run test:pwa        # Playwright(本番ビルドの Service Worker)
 npm run storybook       # Storybook でコンポーネントを確認
 ```
 
@@ -222,6 +224,7 @@ src/
 ├── lib/                            # API クライアント・セキュリティユーティリティなど
 ├── proxy.ts                        # ルート保護(cookie 検証・viewer の閉じ込め)
 ├── sw.ts                           # Serwist の Service Worker 定義
+├── instrumentation-client.ts       # Service Worker の登録(全ページ)
 ├── types/
 │   ├── api.d.ts                    # アプリ用エイリアス
 │   └── generated/api.d.ts          # Swagger からの自動生成(編集禁止)
@@ -232,7 +235,7 @@ src/
 
 ## デプロイ
 
-現状は Vercel で `pulse.catchup-feed.com` として配信し、API はバックエンド(`radio.catchup-feed.com`、Cloudflare Tunnel 経由)を直接叩きます(`NEXT_PUBLIC_API_URL`)。今後、バックエンドが動作する Raspberry Pi 5 上のローカル配信(Tailscale / Cloudflare Tunnel 経由)へ移行予定です。`next build` がスタンドアロンで動く構成を維持します。
+現状は Vercel で `pulse.catchup-feed.com` として配信し、API はバックエンド(`radio.catchup-feed.com`、Cloudflare Tunnel 経由)を直接叩きます(`NEXT_PUBLIC_API_URL`)。今後、バックエンドが動作する Raspberry Pi 5 上のローカル配信(Tailscale / Cloudflare Tunnel 経由)へ移行予定です。`npm run build` がスタンドアロンで動く構成を維持します。
 
 > `NEXT_PUBLIC_API_URL` は**ビルド時に CSP の `connect-src` へ焼き込まれる**ため、Vercel 側で値を変えたら再デプロイ(再ビルド)が必要です。env の変更だけでは反映されません。
 

@@ -15,7 +15,4 @@ if (
   new Serwist('/sw.js', { scope: '/' }).register().catch((error: unknown) => {
     console.error('Service worker registration failed:', error);
   });
-
-  // オフライン中に表示した古い内容を、回線が戻ったら取り直す。
-  window.addEventListener('online', () => window.location.reload());
 }

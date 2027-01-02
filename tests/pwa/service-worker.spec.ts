@@ -9,22 +9,12 @@ import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { corsHeaders, MOCK_API_URL } from '../e2e/support/api-mock';
 import { expect, test } from '../e2e/support/test';
+import { waitForServiceWorker } from './support';
 
 const ROOT = path.resolve(__dirname, '../..');
 
 /** src/sw.ts の SENSITIVE_API_SEGMENTS と同じ並び。 */
 const SENSITIVE_API_SEGMENTS = ['/subscribers', '/tokens', '/access-logs', '/viewers', '/auth/me'];
-
-/** install(precache の全件取得)と有効化が終わり、このページを制御するまで待つ。 */
-async function waitForServiceWorker(page: Page) {
-  await page.waitForFunction(
-    () => navigator.serviceWorker.controller?.state === 'activated',
-    null,
-    {
-      timeout: 30_000,
-    }
-  );
-}
 
 /** Cache Storage の中身を、キャッシュ名ごとの URL 一覧で返す。 */
 function readCaches(page: Page): Promise<Record<string, string[]>> {

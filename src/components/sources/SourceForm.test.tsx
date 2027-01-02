@@ -399,13 +399,16 @@ describe('SourceForm', () => {
       await user.click(screen.getByRole('button', { name: '追加する' }));
 
       await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith({
-          kind: 'youtube',
-          name: 'Some Channel',
-          feedURL: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC123',
-          category: 'tech',
-          lang: '',
-        });
+        expect(mockOnSubmit).toHaveBeenCalledWith(
+          {
+            kind: 'youtube',
+            name: 'Some Channel',
+            feedURL: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC123',
+            category: 'tech',
+            lang: '',
+          },
+          expect.anything()
+        );
       });
     });
 
@@ -428,13 +431,16 @@ describe('SourceForm', () => {
       await user.click(screen.getByRole('button', { name: '追加する' }));
 
       await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith({
-          kind: 'newsletter',
-          name: 'Weekly Links',
-          feedURL: 'https://newsletter.example.com/rss',
-          category: 'tech',
-          lang: '',
-        });
+        expect(mockOnSubmit).toHaveBeenCalledWith(
+          {
+            kind: 'newsletter',
+            name: 'Weekly Links',
+            feedURL: 'https://newsletter.example.com/rss',
+            category: 'tech',
+            lang: '',
+          },
+          expect.anything()
+        );
       });
     });
 
@@ -487,13 +493,16 @@ describe('SourceForm', () => {
       await user.click(submitButton);
 
       await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith({
-          kind: 'rss',
-          name: 'Tech Blog',
-          feedURL: 'https://example.com/feed.xml',
-          category: 'dev',
-          lang: 'en',
-        });
+        expect(mockOnSubmit).toHaveBeenCalledWith(
+          {
+            kind: 'rss',
+            name: 'Tech Blog',
+            feedURL: 'https://example.com/feed.xml',
+            category: 'dev',
+            lang: 'en',
+          },
+          expect.anything()
+        );
       });
     });
 
@@ -515,13 +524,16 @@ describe('SourceForm', () => {
       await user.click(screen.getByRole('button', { name: '追加する' }));
 
       await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith({
-          kind: 'rss',
-          name: 'Tech Blog',
-          feedURL: 'https://example.com/feed.xml',
-          category: 'dev',
-          lang: '',
-        });
+        expect(mockOnSubmit).toHaveBeenCalledWith(
+          {
+            kind: 'rss',
+            name: 'Tech Blog',
+            feedURL: 'https://example.com/feed.xml',
+            category: 'dev',
+            lang: '',
+          },
+          expect.anything()
+        );
       });
     });
 
@@ -555,13 +567,46 @@ describe('SourceForm', () => {
       await user.click(submitButton);
 
       await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith({
-          kind: 'rss',
-          name: 'New Name',
-          feedURL: 'https://old-url.com/feed',
-          category: 'dev',
-          lang: 'ja',
-        });
+        expect(mockOnSubmit).toHaveBeenCalledWith(
+          {
+            kind: 'rss',
+            name: 'New Name',
+            feedURL: 'https://old-url.com/feed',
+            category: 'dev',
+            lang: 'ja',
+          },
+          { name: 'New Name' }
+        );
+      });
+    });
+
+    it('reports only the edited fields, even when initialData is refetched', async () => {
+      const user = userEvent.setup();
+      const opened: SourceFormData = {
+        kind: 'rss',
+        name: 'Name',
+        feedURL: 'https://example.com/feed',
+        category: 'dev',
+        lang: 'ja',
+      };
+      const form = (initialData: SourceFormData) => (
+        <SourceForm
+          mode="edit"
+          initialData={initialData}
+          onSubmit={mockOnSubmit}
+          isLoading={false}
+          error={null}
+          onCancel={mockOnCancel}
+        />
+      );
+
+      const { rerender } = render(form(opened));
+      await user.type(screen.getByLabelText('ソース名'), ' 2');
+      rerender(form({ ...opened, category: 'changed elsewhere' }));
+      await user.click(screen.getByRole('button', { name: '保存する' }));
+
+      await waitFor(() => {
+        expect(mockOnSubmit).toHaveBeenCalledWith(expect.anything(), { name: 'Name 2' });
       });
     });
 

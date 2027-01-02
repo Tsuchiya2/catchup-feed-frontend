@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ErrorAlert } from '@/components/common/ErrorAlert';
 import { FormField } from '@/components/common/FormField';
+import { pickEdited } from '@/utils/editedFields';
 import { SUBSCRIBER_LIMITS, SUBSCRIBER_TEST_IDS } from '@/constants/subscriber';
 import {
   validateSubscriberForm,
@@ -21,10 +22,11 @@ export interface SubscriberFormProps {
   initialData?: SubscriberFormData;
   /**
    * Callback when the form is submitted with valid data.
-   * Receives ALL fields — PUT /subscribers/:id is a full replacement,
-   * so edit mode must always send the complete state.
+   * `data` holds all fields; `edited` holds only the ones the user touched.
+   * Edit mode must save `edited` alone: the other values in `data` are from
+   * when the form opened and may be stale (see useUpdateSubscriber).
    */
-  onSubmit: (data: SubscriberFormData) => Promise<void>;
+  onSubmit: (data: SubscriberFormData, edited: Partial<SubscriberFormData>) => Promise<void>;
   /** Whether a submission is in progress */
   isLoading: boolean;
   /** API error to display */
@@ -43,8 +45,7 @@ const defaultFormData: SubscriberFormData = {
  * SubscriberForm - create/edit form for friends.
  *
  * Name is required; email (for episode notifications) and note are
- * optional. Edit mode submits every field because the backend PUT is a
- * full replacement (empty fields clear the stored value).
+ * optional. In edit mode an emptied field clears the stored value.
  */
 export function SubscriberForm({
   mode,
@@ -57,10 +58,14 @@ export function SubscriberForm({
   const [formData, setFormData] = React.useState<SubscriberFormData>(
     initialData || defaultFormData
   );
+  const [editedFields, setEditedFields] = React.useState<ReadonlySet<keyof SubscriberFormData>>(
+    new Set()
+  );
   const [errors, setErrors] = React.useState<SubscriberFormErrors>({});
 
   const handleChange = (field: keyof SubscriberFormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setEditedFields((prev) => new Set(prev).add(field));
   };
 
   const handleBlur = (field: keyof SubscriberFormData) => {
@@ -78,11 +83,12 @@ export function SubscriberForm({
       return;
     }
 
-    await onSubmit({
+    const submitted: SubscriberFormData = {
       name: formData.name.trim(),
       email: formData.email.trim(),
       note: formData.note.trim(),
-    });
+    };
+    await onSubmit(submitted, pickEdited(submitted, editedFields));
   };
 
   const submitButtonText = mode === 'create' ? '追加する' : '保存する';

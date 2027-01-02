@@ -5,6 +5,8 @@
  * Ensures consistent error messaging across the application.
  */
 
+import { ApiError, NetworkError, TimeoutError } from '@/lib/api/errors';
+
 /**
  * Collection of user-facing error messages
  * Used for form validation and display purposes
@@ -18,11 +20,10 @@ export const ERROR_MESSAGES = {
   CATEGORY_REQUIRED: 'Category is required',
   CATEGORY_MAX_LENGTH: 'Maximum 100 characters allowed',
   LANG_MAX_LENGTH: 'Maximum 20 characters allowed',
-  NETWORK_ERROR: 'Connection failed. Please check your internet and try again.',
-  SERVER_ERROR: 'Server error. Please try again later.',
-  PERMISSION_DENIED: 'You do not have permission to edit this source.',
-  NOT_FOUND: 'Source not found. It may have been deleted.',
-  SESSION_EXPIRED: 'Your session has expired. Please log in again.',
+  LATEST_UNAVAILABLE:
+    '最新の内容を取得できなかったため、保存していません。もう一度お試しください。',
+  VIEWER_NOT_FOUND:
+    'この視聴者は見つかりませんでした。すでに削除されている可能性があります。一覧を確認してください。',
 } as const;
 
 /**
@@ -30,59 +31,32 @@ export const ERROR_MESSAGES = {
  */
 export type ErrorMessageKey = keyof typeof ERROR_MESSAGES;
 
+/** What to do after a write whose outcome is unknown. */
+const CHECK_BEFORE_RETRY =
+  '操作は完了している場合があります。一覧を確認してから、もう一度お試しください。';
+
 /**
- * Maps HTTP status codes to user-friendly error messages
+ * Text to show for a failed API request.
  *
- * @param status - HTTP status code
- * @param serverMessage - Optional server-provided error message
- * @returns User-friendly error message
+ * Connection failures, timeouts and 5xx carry English or internal messages
+ * (the request URL, "internal server error"), so they are replaced here. After
+ * one of those a write may still have been applied with only its response lost,
+ * and the text says so. Every other message, such as a validation error from
+ * the server, is returned as is.
  *
- * @example
- * ```typescript
- * // Network error
- * const message = getApiErrorMessage(0);
- * // Returns: "Connection failed. Please check your internet and try again."
- *
- * // Authentication error
- * const message = getApiErrorMessage(401);
- * // Returns: "Your session has expired. Please log in again."
- *
- * // Server error with custom message
- * const message = getApiErrorMessage(500, "Database connection timeout");
- * // Returns: "Server error. Please try again later."
- * ```
+ * @param error - Error thrown by the API client
+ * @param afterUnknownWrite - What to do when a write may have been applied
  */
-export function getApiErrorMessage(status: number, serverMessage?: string): string {
-  // Network errors (no status code)
-  if (status === 0) {
-    return ERROR_MESSAGES.NETWORK_ERROR;
+export function getErrorMessage(error: Error, afterUnknownWrite = CHECK_BEFORE_RETRY): string {
+  if (error instanceof NetworkError || error instanceof TimeoutError) {
+    return error.isWrite
+      ? `サーバーに接続できませんでした。${afterUnknownWrite}`
+      : 'サーバーに接続できませんでした。通信環境を確認するか、時間をおいてもう一度お試しください。';
   }
-
-  // Authentication errors
-  if (status === 401) {
-    return ERROR_MESSAGES.SESSION_EXPIRED;
+  if (error instanceof ApiError && error.isServerError()) {
+    return error.isWrite
+      ? `サーバーで問題が発生しました。${afterUnknownWrite}`
+      : 'サーバーで問題が発生しました。時間をおいて、もう一度お試しください。';
   }
-
-  // Permission errors
-  if (status === 403) {
-    return ERROR_MESSAGES.PERMISSION_DENIED;
-  }
-
-  // Not found errors
-  if (status === 404) {
-    return ERROR_MESSAGES.NOT_FOUND;
-  }
-
-  // Server errors (5xx)
-  if (status >= 500 && status < 600) {
-    return ERROR_MESSAGES.SERVER_ERROR;
-  }
-
-  // Client errors (4xx) - use server message if available
-  if (status >= 400 && status < 500) {
-    return serverMessage ?? ERROR_MESSAGES.SERVER_ERROR;
-  }
-
-  // Fallback for unexpected status codes
-  return serverMessage ?? ERROR_MESSAGES.SERVER_ERROR;
+  return error.message;
 }

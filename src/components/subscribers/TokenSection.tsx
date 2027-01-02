@@ -14,6 +14,10 @@ import { RevokeTokenDialog } from './RevokeTokenDialog';
 import { SUBSCRIBER_TEST_IDS } from '@/constants/subscriber';
 import type { FeedToken, IssuedFeedToken, Subscriber } from '@/types/api';
 
+/** The URL is shown only once (D-5), so a token issued without its response is unusable. */
+const AFTER_UNKNOWN_ISSUE =
+  'トークンは発行されている場合があります。一覧に新しいトークンが増えていたら、その購読 URL はもう表示できないため、失効させてから発行し直してください。増えていなければ、もう一度発行してください。';
+
 interface TokenSectionProps {
   /** The friend whose tokens are managed */
   subscriber: Subscriber;
@@ -85,7 +89,10 @@ export function TokenSection({ subscriber }: TokenSectionProps) {
           </p>
         )}
 
-        <ErrorAlert error={error || issueMutation.error} />
+        {/* Both: the list often fails for the same reason, and must not hide that
+            a token may have been issued */}
+        <ErrorAlert error={issueMutation.error} afterUnknownWrite={AFTER_UNKNOWN_ISSUE} />
+        <ErrorAlert error={error} />
 
         {/* Loading */}
         {isLoading && (

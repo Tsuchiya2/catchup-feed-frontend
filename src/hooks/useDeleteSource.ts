@@ -167,18 +167,23 @@ export function useDeleteSource(): UseDeleteSourceReturn {
         });
       }
 
-      // Return snapshot for rollback on error
-      return { previousSources };
+      // For rollback on error
+      return { deleted: previousSources?.find((source) => source.id === id) };
     },
     onError: (_error, { id }, context) => {
-      // Roll back to the previous state on error
-      if (context?.previousSources) {
-        queryClient.setQueryData(['sources'], context.previousSources);
+      const deleted = context?.deleted;
+      if (deleted) {
+        // Put back this source only: others may have changed meanwhile.
+        // The list is ordered by id (backend ORDER BY id).
+        queryClient.setQueryData<SourcesResponse>(['sources'], (sources) =>
+          sources && !sources.some((source) => source.id === id)
+            ? [...sources, deleted].sort((a, b) => a.id - b.id)
+            : sources
+        );
 
         // Log cache rollback
         logger.warn('Cache rollback triggered', {
           sourceId: id,
-          previousCount: context.previousSources.length,
           operation: 'delete_source',
         });
       }

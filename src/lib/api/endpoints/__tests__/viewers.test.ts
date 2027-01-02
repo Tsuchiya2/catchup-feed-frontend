@@ -35,7 +35,7 @@ describe('Viewers API Endpoints', () => {
 
       const result = await getViewers();
 
-      expect(apiClient.get).toHaveBeenCalledWith('/viewers');
+      expect(apiClient.get).toHaveBeenCalledWith('/viewers', {});
       expect(result).toEqual([mockViewer]);
     });
 

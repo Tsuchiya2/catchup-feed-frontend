@@ -5,8 +5,8 @@ import { SubscriberForm } from './SubscriberForm';
  * SubscriberForm Component
  *
  * Create/edit form for friends. Name required; email and note optional.
- * Edit mode always submits every field because PUT /subscribers/:id is a
- * full replacement on the backend.
+ * onSubmit receives all fields plus the ones the user touched; edit mode saves
+ * only the touched ones.
  */
 const meta = {
   title: 'Subscribers/SubscriberForm',

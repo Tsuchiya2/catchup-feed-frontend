@@ -354,7 +354,8 @@ class ApiClient {
         const apiError = new ApiError(
           errorData.message || `Request failed with status ${response.status}`,
           response.status,
-          errorData.details
+          errorData.details,
+          method !== 'GET'
         );
 
         // Handle CSRF validation failures
@@ -393,7 +394,10 @@ class ApiClient {
 
       // Handle abort (timeout)
       if (error instanceof Error && error.name === 'AbortError') {
-        throw new TimeoutError(`Request to ${endpoint} timed out after ${timeout}ms`);
+        throw new TimeoutError(
+          `Request to ${endpoint} timed out after ${timeout}ms`,
+          method !== 'GET'
+        );
       }
 
       // Re-throw ApiError
@@ -403,7 +407,7 @@ class ApiClient {
 
       // Handle network errors
       if (error instanceof TypeError) {
-        throw new NetworkError(`Failed to connect to ${url}`);
+        throw new NetworkError(`Failed to connect to ${url}`, method !== 'GET');
       }
 
       // Unknown error

@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { SourceForm } from './SourceForm';
 import { useUpdateSource } from '@/hooks/useUpdateSource';
-import { sourceToFormData, formDataToUpdateInput } from '@/utils/sourceTransformers';
+import { sourceToFormData } from '@/utils/sourceTransformers';
 import { SOURCE_TEST_IDS } from '@/constants/source';
 import type { Source, SourceFormData } from '@/types/api';
 
@@ -65,12 +65,12 @@ export function EditSourceDialog({ isOpen, onClose, source, onSuccess }: EditSou
 
   /**
    * Handle form submission
-   * Converts form data to API format and performs the update mutation
+   * Sends only the fields the user changed. The backend keeps omitted ones, so a
+   * change made elsewhere since the dialog opened (e.g. `active`) is not undone.
    */
-  const handleSubmit = async (data: SourceFormData) => {
+  const handleSubmit = async (_data: SourceFormData, edited: Partial<SourceFormData>) => {
     try {
-      const updateInput = formDataToUpdateInput(data, source.active);
-      await mutateAsync({ id: source.id, data: updateInput });
+      await mutateAsync({ id: source.id, data: edited });
       reset();
       onSuccess?.();
       onClose();

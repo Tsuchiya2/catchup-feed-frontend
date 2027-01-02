@@ -4,6 +4,7 @@ import * as React from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { getErrorMessage } from '@/utils/errorMessages';
 
 /**
  * ErrorAlert Component Props
@@ -11,6 +12,8 @@ import { cn } from '@/lib/utils';
 interface ErrorAlertProps {
   /** Error object to display. If null, component renders nothing */
   error: Error | null;
+  /** What to do when a write may have been applied (default: check the list, then retry) */
+  afterUnknownWrite?: string;
   /** Optional callback when dismiss button is clicked */
   onDismiss?: () => void;
   /** Optional title for the alert */
@@ -26,7 +29,7 @@ interface ErrorAlertProps {
  * Renders nothing when error is null.
  *
  * Features:
- * - Displays error message from Error object
+ * - Displays the error's message (connection failures and 5xx in Japanese)
  * - Optional dismiss button
  * - Customizable title
  * - Accessible with role="alert" and aria-live="polite"
@@ -40,7 +43,13 @@ interface ErrorAlertProps {
  * />
  * ```
  */
-export function ErrorAlert({ error, onDismiss, title = 'エラー', className }: ErrorAlertProps) {
+export function ErrorAlert({
+  error,
+  afterUnknownWrite,
+  onDismiss,
+  title = 'エラー',
+  className,
+}: ErrorAlertProps) {
   // Don't render if there's no error
   if (!error) return null;
 
@@ -53,7 +62,7 @@ export function ErrorAlert({ error, onDismiss, title = 'エラー', className }:
     >
       <AlertCircle className="h-4 w-4" />
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{error.message}</AlertDescription>
+      <AlertDescription>{getErrorMessage(error, afterUnknownWrite)}</AlertDescription>
       {onDismiss && (
         <button
           type="button"

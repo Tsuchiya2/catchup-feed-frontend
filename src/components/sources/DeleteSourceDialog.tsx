@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useDeleteSource } from '@/hooks/useDeleteSource';
 import { SOURCE_TEST_IDS, SOURCE_ARIA_LABELS } from '@/constants/source';
+import { getErrorMessage } from '@/utils/errorMessages';
 import type { Source } from '@/types/api';
 
 /**
@@ -120,7 +121,7 @@ export function DeleteSourceDialog({
             data-testid={SOURCE_TEST_IDS.DELETE_ERROR}
             className="border border-destructive p-3 text-sm text-destructive"
           >
-            {error.message || 'ソースを削除できませんでした。もう一度お試しください。'}
+            {getErrorMessage(error) || 'ソースを削除できませんでした。もう一度お試しください。'}
           </div>
         )}
 

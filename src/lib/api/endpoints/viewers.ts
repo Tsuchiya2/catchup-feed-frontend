@@ -23,11 +23,12 @@ import type { Viewer, ViewerCreateInput, ViewerUpdateInput } from '@/types/api';
 /**
  * Fetch all viewers (active and deactivated)
  *
+ * @param options - `retry: false` to fail at once instead of retrying
  * @returns Promise resolving to the viewers array
  * @throws {ApiError} When the request fails (401, 403 non-admin)
  */
-export async function getViewers(): Promise<Viewer[]> {
-  return apiClient.get<Viewer[]>('/viewers');
+export async function getViewers(options: { retry?: false } = {}): Promise<Viewer[]> {
+  return apiClient.get<Viewer[]>('/viewers', options);
 }
 
 /**

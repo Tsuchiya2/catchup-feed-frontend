@@ -277,6 +277,37 @@ describe('ApiClient', () => {
       expect(error.message).toContain('Failed to connect');
     });
 
+    it.each([
+      ['GET', false],
+      ['POST', true],
+      ['PUT', true],
+      ['DELETE', true],
+    ] as const)('marks whether a failed %s was a write', async (method, isWrite) => {
+      const failWith = (respond: typeof fetch) => {
+        global.fetch = respond;
+        return apiClient
+          .request('/x', { method, retry: false, timeout: 20 })
+          .catch((error: unknown) => error);
+      };
+
+      expect(
+        await failWith(vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+      ).toMatchObject({ name: 'NetworkError', isWrite });
+      expect(
+        await failWith(
+          (_url, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+              );
+            })
+        )
+      ).toMatchObject({ name: 'TimeoutError', isWrite });
+      expect(
+        await failWith(vi.fn().mockResolvedValue(new Response('{}', { status: 502 })))
+      ).toMatchObject({ name: 'ApiError', status: 502, isWrite });
+    });
+
     it('should use custom headers', async () => {
       // Arrange
       global.fetch = vi.fn().mockResolvedValue({

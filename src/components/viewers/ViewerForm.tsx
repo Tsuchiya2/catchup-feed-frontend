@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorAlert } from '@/components/common/ErrorAlert';
 import { FormField } from '@/components/common/FormField';
+import { pickEdited } from '@/utils/editedFields';
 import { VIEWER_LIMITS, VIEWER_TEST_IDS } from '@/constants/viewer';
 import {
   validateViewerForm,
@@ -19,11 +20,12 @@ export interface ViewerFormProps {
   /** Initial form data (for edit mode; password should be '') */
   initialData?: ViewerFormData;
   /**
-   * Callback when the form is submitted with valid data. In edit mode an
+   * Callback when the form is submitted with valid data. `edited` holds only
+   * the fields the user touched, and is what edit mode saves. In edit mode an
    * empty password means "keep the current password" (the caller must omit
    * the password key from the PUT body).
    */
-  onSubmit: (data: ViewerFormData) => Promise<void>;
+  onSubmit: (data: ViewerFormData, edited: Partial<ViewerFormData>) => Promise<void>;
   /** Whether a submission is in progress */
   isLoading: boolean;
   /** API error to display */
@@ -54,10 +56,14 @@ export function ViewerForm({
   onCancel,
 }: ViewerFormProps) {
   const [formData, setFormData] = React.useState<ViewerFormData>(initialData || defaultFormData);
+  const [editedFields, setEditedFields] = React.useState<ReadonlySet<keyof ViewerFormData>>(
+    new Set()
+  );
   const [errors, setErrors] = React.useState<ViewerFormErrors>({});
 
   const handleChange = (field: keyof ViewerFormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setEditedFields((prev) => new Set(prev).add(field));
   };
 
   const handleBlur = (field: keyof ViewerFormData) => {
@@ -75,12 +81,13 @@ export function ViewerForm({
       return;
     }
 
-    await onSubmit({
+    const submitted: ViewerFormData = {
       name: formData.name.trim(),
       email: formData.email.trim(),
       // Password is never trimmed: leading/trailing spaces are legal.
       password: formData.password,
-    });
+    };
+    await onSubmit(submitted, pickEdited(submitted, editedFields));
   };
 
   const submitButtonText = mode === 'create' ? '追加する' : '保存する';

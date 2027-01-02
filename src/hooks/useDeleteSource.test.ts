@@ -299,6 +299,36 @@ describe('useDeleteSource', () => {
       });
     });
 
+    it('puts back only its own source, in order, keeping changes made meanwhile', async () => {
+      const queryClient = new QueryClient();
+      queryClient.setQueryData<SourcesResponse>(['sources'], mockSourcesResponse);
+      let fail: (error: Error) => void = () => {};
+      vi.mocked(sourcesApi.deleteSource).mockReturnValueOnce(
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        })
+      );
+      const { result } = renderHook(() => useDeleteSource(), {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(QueryClientProvider, { client: queryClient }, children),
+      });
+
+      act(() => result.current.deleteSource({ id: 1 }));
+      await waitFor(() =>
+        expect(queryClient.getQueryData<SourcesResponse>(['sources'])).toHaveLength(1)
+      );
+      queryClient.setQueryData<SourcesResponse>(['sources'], (sources) =>
+        sources?.map((source) => ({ ...source, active: false }))
+      );
+      await act(async () => fail(new Error('API Error')));
+
+      await waitFor(() => expect(result.current.error).toBeTruthy());
+      expect(queryClient.getQueryData(['sources'])).toEqual([
+        mockSource,
+        { ...mockSourcesResponse[1], active: false },
+      ]);
+    });
+
     it('exposes error state on API failure', async () => {
       const mockDeleteSource = vi.mocked(sourcesApi.deleteSource);
       const error = new Error('Network Error');

@@ -9,7 +9,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateSource } from '@/lib/api/endpoints/sources';
-import type { UpdateSourceInput, SourcesResponse } from '@/types/api';
+import type { Source, UpdateSourceInput, SourcesResponse } from '@/types/api';
 
 /**
  * Update source hook return type
@@ -30,11 +30,26 @@ interface UseUpdateSourceReturn {
 }
 
 /**
+ * The Source fields an update changes (the backend keeps omitted and empty ones).
+ */
+function toChangedFields(data: UpdateSourceInput): Partial<Source> {
+  return {
+    ...(data.name && { name: data.name }),
+    ...(data.feedURL && { feed_url: data.feedURL, url: data.feedURL }),
+    ...(data.category && { category: data.category }),
+    ...(data.lang && { lang: data.lang }),
+    ...(data.kind && { kind: data.kind }),
+    ...(data.active !== undefined && { active: data.active }),
+  };
+}
+
+/**
  * Custom hook for updating sources
  *
  * Provides mutation function with optimistic updates and automatic cache invalidation.
  * On mutation start, optimistically updates the cache with the new values.
- * On error, rolls back to the previous state.
+ * On error, rolls back only the fields this update changed, so other updates in
+ * progress keep theirs.
  * Either way, invalidates the ['sources'] cache to refresh from the server.
  *
  * @returns Mutation function, loading state, error, and reset function
@@ -50,8 +65,7 @@ interface UseUpdateSourceReturn {
  *         id: sourceId,
  *         data: {
  *           name: 'Updated Tech Blog',
- *           feedURL: 'https://techblog.com/feed.xml',
- *           active: true
+ *           feedURL: 'https://techblog.com/feed.xml'
  *         }
  *       });
  *       console.log('Source updated!');
@@ -71,6 +85,11 @@ interface UseUpdateSourceReturn {
 export function useUpdateSource(): UseUpdateSourceReturn {
   const queryClient = useQueryClient();
 
+  const patchSource = (id: number, fields: Partial<Source>) =>
+    queryClient.setQueryData<SourcesResponse>(['sources'], (sources) =>
+      sources?.map((source) => (source.id === id ? { ...source, ...fields } : source))
+    );
+
   const mutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: UpdateSourceInput }) => {
       await updateSource(id, data);
@@ -79,36 +98,25 @@ export function useUpdateSource(): UseUpdateSourceReturn {
       // Cancel outgoing queries to avoid race conditions
       await queryClient.cancelQueries({ queryKey: ['sources'] });
 
-      // Snapshot the current sources cache
-      const previousSources = queryClient.getQueryData<SourcesResponse>(['sources']);
+      const changed = toChangedFields(data);
+      const before = queryClient
+        .getQueryData<SourcesResponse>(['sources'])
+        ?.find((source) => source.id === id);
 
       // Optimistically update the cache with new values
-      if (previousSources) {
-        const optimisticSources = previousSources.map((source) => {
-          if (source.id === id) {
-            return {
-              ...source,
-              name: data.name,
-              feed_url: data.feedURL,
-              url: data.feedURL,
-              category: data.category,
-              lang: data.lang ?? source.lang,
-              active: data.active,
-            };
-          }
-          return source;
-        });
+      patchSource(id, changed);
 
-        queryClient.setQueryData<SourcesResponse>(['sources'], optimisticSources);
-      }
-
-      // Return snapshot for rollback on error
-      return { previousSources };
+      // Only the fields changed here, for rollback on error
+      const rollback =
+        before &&
+        Object.fromEntries(
+          (Object.keys(changed) as (keyof Source)[]).map((key) => [key, before[key]])
+        );
+      return { rollback };
     },
-    onError: (_error, _variables, context) => {
-      // Roll back to the previous state on error
-      if (context?.previousSources) {
-        queryClient.setQueryData(['sources'], context.previousSources);
+    onError: (_error, { id }, context) => {
+      if (context?.rollback) {
+        patchSource(id, context.rollback);
       }
     },
     // Also on failure: the write may have been applied with only its response lost.

@@ -331,7 +331,9 @@ describe('SourcesPage', () => {
     it('should show error message when toggle fails', async () => {
       // Arrange
       const user = userEvent.setup();
-      vi.mocked(sourcesApi.updateSourceActive).mockRejectedValue(new ApiError('Server error', 500));
+      vi.mocked(sourcesApi.updateSourceActive).mockRejectedValue(
+        new ApiError('Server error', 500, undefined, true)
+      );
 
       renderWithClient(<SourcesPage />);
 
@@ -347,7 +349,7 @@ describe('SourcesPage', () => {
       await waitFor(() => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
         expect(
-          screen.getByText('サーバーエラーです。しばらくしてからやり直してください。')
+          screen.getByText(/^サーバーで問題が発生しました。操作は完了している場合があります。/)
         ).toBeInTheDocument();
       });
     });
@@ -471,7 +473,9 @@ describe('SourcesPage', () => {
       renderWithClient(<SourcesPage />);
 
       // Assert
-      expect(screen.getByText(/Failed to fetch sources/i)).toBeInTheDocument();
+      expect(
+        screen.getByText('サーバーで問題が発生しました。時間をおいて、もう一度お試しください。')
+      ).toBeInTheDocument();
     });
 
     it('should show retry button on error', () => {

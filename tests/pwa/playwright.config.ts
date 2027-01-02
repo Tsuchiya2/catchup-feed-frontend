@@ -30,6 +30,11 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 300 * 1000,
     // ログの設定は空にして、手元の .env に左右されない既定値で検査する。
-    env: { NEXT_PUBLIC_API_URL: MOCK_API_URL, NEXT_PUBLIC_LOG_LEVEL: '', NEXT_PUBLIC_LOG_FORMAT: '' },
+    env: {
+      NEXT_PUBLIC_API_URL: MOCK_API_URL,
+      NEXT_PUBLIC_LOG_LEVEL: '',
+      NEXT_PUBLIC_LOG_FORMAT: '',
+      NEXT_PUBLIC_LOG_SAMPLE_RATE: '',
+    },
   },
 });

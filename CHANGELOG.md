@@ -1,5 +1,61 @@
 # Changelog
 
+## [1.13.10](https://github.com/Tsuchiya2/catchup-feed-frontend/compare/catchup-feed-frontend-v1.13.9...catchup-feed-frontend-v1.13.10) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** upgrade Next.js to 16.4.2 and apply npm audit fixes ([46477fa](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/46477fa498fbec79bb6ea327aaa9b0b39330f74a))
+* **deps:** upgrade Next.js to 16.4.2 and apply npm audit fixes ([1afeb55](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1afeb5515ca9ad5a36c23eb58bcf77fd75f39086))
+* ソースの有効/無効スイッチを、いつもサーバーの値に合わせる ([9e32256](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/9e3225619eed5a9fb0eea63066aff48a49154eca))
+* ログインフォームを JS の読み込み完了まで送信できないようにする ([880f4f3](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/880f4f3c70ee237606e17e8fdb34558823e9d400))
+* ログインフォームを JS の読み込み完了まで送信できないようにする ([b6c82a4](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/b6c82a474c4fbb598a8d57402f64c41411fde714))
+* ログイン失敗時に理由を表示し、余白の E2E を安定させる ([890ed64](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/890ed64e65eb231d8920ed86f45bae405b89f8b7))
+* ログイン失敗時に理由を表示する ([ae60c42](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/ae60c42fc025a6a1322f8ce16f1ba61ce22698e2))
+* ログイン後の遷移先を自サイト内のパスに限定する ([b775f79](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/b775f79bb83dce6f9014ba2a6a52758e0ce88d19))
+* ログイン済みで /login を開いたときの遷移先を自サイト内のパスに限定する ([82a92fd](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/82a92fdf7ff0c62dfc809b2d5e3bb9d772806d3f))
+* 回線が戻ったときに入力中の内容と購読 URL を消さない ([6ef043e](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/6ef043e0932e72e20dfb6344f4e76eac88efd4ac))
+* 回線が戻ったときに入力中の内容と購読 URL を消さない ([1cbd9af](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1cbd9afc7607dd6a90b4948b35867dd92467de91))
+* 応答が失われた保存の後に元の値へ戻したときも、その値を送る ([1dceec7](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1dceec79424c8e8f6f06bc30373248af5b4eb11e))
+* 書き込みの自動再送をやめ、失敗後も一覧を取り直す ([02b520e](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/02b520e8a193570745c9ac036325be5d21f11e0a))
+* 直前の取得が空や壊れた応答のときは保存しない ([302448c](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/302448cb4c3cf6d8593705c924e0d12ba818734d))
+* 移行中は /learning と /books を Service Worker のキャッシュ対象外に保つ (D-50) ([5006080](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/5006080a73b2aa8f405e478e73721e29be5f4ca8))
+* 編集で他の端末の変更を戻さず、通信エラーを日本語で案内する ([a2a437f](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/a2a437f363f29ea32c91dfa23ae3cff61703e007))
+* 編集で他の端末の変更を戻さず、通信エラーを日本語で案内する ([d0e73b0](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/d0e73b0305cbeb16f801062b9f654d32862ad395))
+
+
+### Code Refactoring
+
+* API 型を再生成し、書籍・復習の残骸を撤去 (D-50) ([999d4f7](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/999d4f772ad186fc03b57bfc29b47b0ed156e486))
+* API 型を再生成し、書籍・復習の残骸を撤去 (D-50) ([1ccb1f7](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1ccb1f7f8413ecf95977f7cd5205937f18520fb6))
+* 書籍と復習(学習ループ)の画面・API 呼び出しを撤去 (D-50) ([42bc043](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/42bc043de98653f7462d3a449da2267c01afac18))
+* 書籍と復習の画面を撤去する (D-50) ([1a19c82](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1a19c8211b0c7eb30ad73d6e2b92d6c38044cec5))
+
+
+### Documentation
+
+* CLAUDE.md から Next.js の自動生成ブロックを削除する ([46807e4](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/46807e4b9a8f61dd93e2aa361b0fbefddd2e73cc))
+
+
+### Miscellaneous
+
+* **deps:** bump Next.js to 16.4.5 ([e3e852a](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/e3e852a0a73357c1581c2da4c9a6edd190146180))
+* **deps:** bump Next.js to 16.4.5 ([b2227ae](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/b2227aeb01c6bdca412c38b8b446440cae4d9e58))
+* **deps:** bump Next.js to 16.5.3 ([d2ad2d3](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/d2ad2d34200ea8f02ff5479f6486dabb47bb0686))
+* **deps:** bump Next.js to 16.5.3 ([53c455d](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/53c455d7da540aadaf8cb24871cf47783f5586cf))
+* **deps:** bump Node.js runtime to 26 LTS ([1f3d1fa](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/1f3d1fab19765f15a3810b8792a87d589acf8d26))
+* **deps:** bump Node.js runtime to 26 LTS ([e5cff18](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/e5cff1813c55ec0fae896561345cccb73861fc02))
+* **deps:** pin Node 26 via engines and bump @types/node to 26 ([02d0be1](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/02d0be12f11b8d8775e13b2ebf0ff43d5a93e16f))
+* **deps:** 依存をまとめて更新し、脆弱性の指摘を解消する ([5920f9d](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/5920f9d5ddaedf9f983cac1b3effe7b63e5f690d))
+* **deps:** 依存をまとめて更新し、脆弱性の指摘を解消する ([9d8ac1f](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/9d8ac1ff5c8c6b32560b32446c49153e31c89d24))
+* next dev が生成する AGENTS.md の誤コミットを防ぐ ([c383c27](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/c383c27f5b9f9c3297c8fc335a5038415b3d04a1))
+* next dev による AGENTS.md の生成と更新案内を止める ([f1b7c8b](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/f1b7c8b51035696704fcf692fee5174593da299b))
+* Next.js の脆弱性案内を残し、AGENTS.md を gitignore に追加 ([4c24af5](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/4c24af53aa35ebcd7c41658d4f0d3b31ff8fb190))
+* 本番で表示されない PWA の更新通知とインストール案内を削除 ([f245e18](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/f245e18fa89c4587e47e460d51f1105a28a7aca4))
+* 本番で表示されない PWA の更新通知とインストール案内を削除 ([98991d6](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/98991d6d56edba12059c23b21a396524be1c08cd))
+* 本番のコンソールに開発用ログを出さず、使われていないコードと設定を消す ([327101d](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/327101daac5483180c68c72929bcd9bc22c03a50))
+* 本番のコンソールに開発用ログを出さず、使われていないコードと設定を消す ([682a42f](https://github.com/Tsuchiya2/catchup-feed-frontend/commit/682a42f64025667d7cda2e70b605d1b1df1b63dd))
+
 ## [1.13.9](https://github.com/Tsuchiya2/catchup-feed-frontend/compare/catchup-feed-frontend-v1.13.8...catchup-feed-frontend-v1.13.9) (2026-08-26)
 
 

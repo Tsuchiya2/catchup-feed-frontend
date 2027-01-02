@@ -13,19 +13,19 @@ describe('validateViewerName', () => {
   });
 
   it('rejects empty and whitespace-only names', () => {
-    expect(validateViewerName('')).toBe('Name is required');
-    expect(validateViewerName('   ')).toBe('Name is required');
+    expect(validateViewerName('')).toBe('名前を入力してください');
+    expect(validateViewerName('   ')).toBe('名前を入力してください');
   });
 
   it('rejects names over the max length', () => {
     const long = 'a'.repeat(VIEWER_LIMITS.NAME_MAX_LENGTH + 1);
-    expect(validateViewerName(long)).toContain('Maximum');
+    expect(validateViewerName(long)).toContain('255 文字以内');
   });
 });
 
 describe('validateViewerEmail', () => {
   it('rejects empty (email is the login identifier and required)', () => {
-    expect(validateViewerEmail('')).toBe('Email is required');
+    expect(validateViewerEmail('')).toBe('メールアドレスを入力してください');
   });
 
   it('accepts a valid email', () => {
@@ -33,19 +33,19 @@ describe('validateViewerEmail', () => {
   });
 
   it('rejects malformed emails', () => {
-    expect(validateViewerEmail('not-an-email')).toBe('Please enter a valid email address');
-    expect(validateViewerEmail('a@b')).toBe('Please enter a valid email address');
+    expect(validateViewerEmail('not-an-email')).toBe('メールアドレスの形式が正しくありません');
+    expect(validateViewerEmail('a@b')).toBe('メールアドレスの形式が正しくありません');
   });
 
   it('rejects emails over the max length', () => {
     const long = `${'a'.repeat(VIEWER_LIMITS.EMAIL_MAX_LENGTH)}@example.com`;
-    expect(validateViewerEmail(long)).toContain('Maximum');
+    expect(validateViewerEmail(long)).toContain('255 文字以内');
   });
 });
 
 describe('validateViewerPassword', () => {
   it('requires a password in create mode', () => {
-    expect(validateViewerPassword('', { required: true })).toBe('Password is required');
+    expect(validateViewerPassword('', { required: true })).toBe('パスワードを入力してください');
   });
 
   it('allows blank in edit mode (keep current password)', () => {
@@ -57,12 +57,16 @@ describe('validateViewerPassword', () => {
   });
 
   it('rejects passwords under the minimum bytes', () => {
-    expect(validateViewerPassword('short12', { required: true })).toContain('at least');
+    expect(validateViewerPassword('short12', { required: true })).toContain(
+      '8 バイト(半角 8 文字)以上'
+    );
   });
 
   it('rejects passwords over the maximum bytes', () => {
     const long = 'a'.repeat(VIEWER_LIMITS.PASSWORD_MAX_BYTES + 1);
-    expect(validateViewerPassword(long, { required: true })).toContain('at most');
+    expect(validateViewerPassword(long, { required: true })).toContain(
+      '72 バイト(半角 72 文字)以内'
+    );
   });
 
   it('measures length in UTF-8 BYTES, not characters (bcrypt limit)', () => {
@@ -71,7 +75,9 @@ describe('validateViewerPassword', () => {
     // 24 chars x 3 bytes = 72 bytes: exactly at the limit
     expect(validateViewerPassword('あ'.repeat(24), { required: true })).toBeUndefined();
     // 25 chars x 3 bytes = 75 bytes: over the limit despite only 25 chars
-    expect(validateViewerPassword('あ'.repeat(25), { required: true })).toContain('at most');
+    expect(validateViewerPassword('あ'.repeat(25), { required: true })).toContain(
+      '72 バイト(半角 72 文字)以内'
+    );
   });
 });
 
@@ -93,8 +99,8 @@ describe('validateViewerForm', () => {
 
   it('collects errors per field', () => {
     const errors = validateViewerForm({ name: '', email: 'bad', password: '' }, 'create');
-    expect(errors.name).toBe('Name is required');
-    expect(errors.email).toBe('Please enter a valid email address');
-    expect(errors.password).toBe('Password is required');
+    expect(errors.name).toBe('名前を入力してください');
+    expect(errors.email).toBe('メールアドレスの形式が正しくありません');
+    expect(errors.password).toBe('パスワードを入力してください');
   });
 });

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
+import { NetworkError as ConnectionError } from '@/lib/api/errors';
 import { ErrorMessage } from './ErrorMessage';
 
 /**
@@ -42,7 +43,7 @@ type Story = StoryObj<typeof meta>;
  */
 export const Default: Story = {
   args: {
-    error: 'Failed to load data. Please try again.',
+    error: '読み込みに失敗しました。もう一度お試しください。',
     onRetry: fn(),
   },
 };
@@ -52,7 +53,7 @@ export const Default: Story = {
  */
 export const ErrorObject: Story = {
   args: {
-    error: new Error('Network request failed'),
+    error: new ConnectionError(),
     onRetry: fn(),
   },
 };
@@ -62,7 +63,7 @@ export const ErrorObject: Story = {
  */
 export const NoRetry: Story = {
   args: {
-    error: 'You do not have permission to access this resource.',
+    error: 'この操作を行う権限がありません。',
     onRetry: undefined,
   },
 };
@@ -72,7 +73,7 @@ export const NoRetry: Story = {
  */
 export const ShortMessage: Story = {
   args: {
-    error: 'Error occurred',
+    error: 'エラーが発生しました',
     onRetry: fn(),
   },
 };
@@ -83,7 +84,7 @@ export const ShortMessage: Story = {
 export const LongMessage: Story = {
   args: {
     error:
-      'An unexpected error occurred while processing your request. The server encountered an internal error and was unable to complete your request. Please try again later or contact support if the problem persists.',
+      'ソースを保存できませんでした。フィード URL がすでに登録されているか、使えない URL の可能性があります。URL に問題がなければ、時間をおいてもう一度お試しください。',
     onRetry: fn(),
   },
 };
@@ -93,7 +94,8 @@ export const LongMessage: Story = {
  */
 export const NetworkError: Story = {
   args: {
-    error: 'Network connection lost. Please check your internet connection and try again.',
+    error:
+      'サーバーに接続できませんでした。通信環境を確認するか、時間をおいてもう一度お試しください。',
     onRetry: fn(),
   },
 };
@@ -103,7 +105,7 @@ export const NetworkError: Story = {
  */
 export const APIError: Story = {
   args: {
-    error: 'API request failed with status 500: Internal Server Error',
+    error: 'サーバーで問題が発生しました。時間をおいて、もう一度お試しください。',
     onRetry: fn(),
   },
 };
@@ -113,7 +115,7 @@ export const APIError: Story = {
  */
 export const AuthError: Story = {
   args: {
-    error: 'Your session has expired. Please log in again.',
+    error: 'ログインの有効期限が切れました。もう一度ログインしてください。',
     onRetry: undefined,
   },
 };
@@ -124,9 +126,9 @@ export const AuthError: Story = {
 export const MultipleErrors: Story = {
   render: () => (
     <div className="flex flex-col gap-4 max-w-2xl">
-      <ErrorMessage error="Failed to load articles" onRetry={fn()} />
-      <ErrorMessage error="Failed to load sources" onRetry={fn()} />
-      <ErrorMessage error="Session expired. Please log in again." />
+      <ErrorMessage error="記事を読み込めませんでした" onRetry={fn()} />
+      <ErrorMessage error="ソースを読み込めませんでした" onRetry={fn()} />
+      <ErrorMessage error="ログインの有効期限が切れました。もう一度ログインしてください。" />
     </div>
   ),
 };
@@ -138,10 +140,7 @@ export const InCardContext: Story = {
   render: () => (
     <div className="max-w-2xl border rounded-lg p-6 bg-card">
       <h2 className="text-xl font-bold mb-4">Recent Articles</h2>
-      <ErrorMessage
-        error="Failed to load recent articles. Please check your internet connection."
-        onRetry={fn()}
-      />
+      <ErrorMessage error="最近の記事を読み込めませんでした" onRetry={fn()} />
     </div>
   ),
 };
@@ -151,7 +150,7 @@ export const InCardContext: Story = {
  */
 export const CustomStyling: Story = {
   args: {
-    error: 'Custom styled error message',
+    error: '見た目を変えたエラー',
     onRetry: fn(),
     className: 'border-2 shadow-lg',
   },

@@ -106,3 +106,14 @@ export class TimeoutError extends Error {
     }
   }
 }
+
+/**
+ * An error raised by the frontend whose message is written for the user and is
+ * shown as is. Any other error's message is internal and is never displayed.
+ */
+export class DisplayError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DisplayError';
+  }
+}

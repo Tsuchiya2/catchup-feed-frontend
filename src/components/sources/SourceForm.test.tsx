@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ApiError } from '@/lib/api/errors';
 import { SourceForm } from './SourceForm';
 import type { SourceFormData } from '@/utils/validation/sourceValidation';
 
@@ -157,7 +158,7 @@ describe('SourceForm', () => {
       await user.tab(); // Move to next field (triggers blur)
 
       await waitFor(() => {
-        expect(screen.getByText(/name is required/i)).toBeInTheDocument();
+        expect(screen.getByText('名前を入力してください')).toBeInTheDocument();
       });
     });
 
@@ -180,7 +181,7 @@ describe('SourceForm', () => {
       await user.tab(); // Blur to trigger validation
 
       await waitFor(() => {
-        expect(screen.getByText(/please enter a valid url/i)).toBeInTheDocument();
+        expect(screen.getByText(/で始まる URL を入力してください/)).toBeInTheDocument();
       });
     });
 
@@ -203,7 +204,7 @@ describe('SourceForm', () => {
       await user.tab();
 
       await waitFor(() => {
-        expect(screen.getByText(/feed url is required/i)).toBeInTheDocument();
+        expect(screen.getByText('フィード URL を入力してください')).toBeInTheDocument();
       });
     });
 
@@ -226,7 +227,7 @@ describe('SourceForm', () => {
       await user.tab();
 
       await waitFor(() => {
-        expect(screen.getByText(/category is required/i)).toBeInTheDocument();
+        expect(screen.getByText('カテゴリを入力してください')).toBeInTheDocument();
       });
     });
 
@@ -249,7 +250,7 @@ describe('SourceForm', () => {
       await user.tab();
 
       // Lang is optional, so no error should appear
-      expect(screen.queryByText(/maximum 20 characters allowed/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/言語は 20 文字以内/)).not.toBeInTheDocument();
       expect(langInput).toHaveAttribute('aria-invalid', 'false');
     });
 
@@ -272,7 +273,7 @@ describe('SourceForm', () => {
       await user.tab();
 
       await waitFor(() => {
-        expect(screen.getByText(/name is required/i)).toBeInTheDocument();
+        expect(screen.getByText('名前を入力してください')).toBeInTheDocument();
       });
 
       // Enter valid value
@@ -280,7 +281,7 @@ describe('SourceForm', () => {
       await user.tab(); // Blur to trigger validation
 
       await waitFor(() => {
-        expect(screen.queryByText(/name is required/i)).not.toBeInTheDocument();
+        expect(screen.queryByText('名前を入力してください')).not.toBeInTheDocument();
       });
     });
 
@@ -303,7 +304,7 @@ describe('SourceForm', () => {
       await user.tab();
 
       await waitFor(() => {
-        expect(screen.getByText(/please enter a valid url/i)).toBeInTheDocument();
+        expect(screen.getByText(/で始まる URL を入力してください/)).toBeInTheDocument();
       });
 
       // Clear and enter valid URL
@@ -312,7 +313,7 @@ describe('SourceForm', () => {
       await user.tab();
 
       await waitFor(() => {
-        expect(screen.queryByText(/please enter a valid url/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/で始まる URL を入力してください/)).not.toBeInTheDocument();
       });
     });
 
@@ -332,9 +333,9 @@ describe('SourceForm', () => {
       await user.click(submitButton);
 
       await waitFor(() => {
-        expect(screen.getByText(/name is required/i)).toBeInTheDocument();
-        expect(screen.getByText(/feed url is required/i)).toBeInTheDocument();
-        expect(screen.getByText(/category is required/i)).toBeInTheDocument();
+        expect(screen.getByText('名前を入力してください')).toBeInTheDocument();
+        expect(screen.getByText('フィード URL を入力してください')).toBeInTheDocument();
+        expect(screen.getByText('カテゴリを入力してください')).toBeInTheDocument();
       });
 
       // Should not call onSubmit when validation fails
@@ -656,7 +657,7 @@ describe('SourceForm', () => {
       await user.click(submitButton);
 
       await waitFor(() => {
-        expect(screen.getByText(/feed url is required/i)).toBeInTheDocument();
+        expect(screen.getByText('フィード URL を入力してください')).toBeInTheDocument();
       });
 
       expect(mockOnSubmit).not.toHaveBeenCalled();
@@ -677,7 +678,44 @@ describe('SourceForm', () => {
         />
       );
 
-      expect(screen.getByText('Failed to save source')).toBeInTheDocument();
+      expect(
+        screen.getByText('予期しない問題が発生しました。時間をおいて、もう一度お試しください。')
+      ).toBeInTheDocument();
+    });
+
+    // Old backends: 400 for everything. Later ones: 409 for a duplicate, 500 for a failure (D-55).
+    it.each([
+      [400, 'internal server error', /^ソースを保存できませんでした。フィード URL がすでに登録/],
+      [
+        400,
+        'source with this feed URL already exists',
+        /^このフィード URL はすでに登録されています/,
+      ],
+      [
+        409,
+        'source with this feed URL already exists',
+        /^このフィード URL はすでに登録されています/,
+      ],
+      [409, 'reworded by a later backend', /^このフィード URL はすでに登録されています/],
+      [500, 'internal server error', /^サーバーで問題が発生しました。操作は完了している場合が/],
+      [
+        400,
+        "validate feed URL: validation error on field 'url': url cannot point to private network",
+        /インターネットに公開されている URL を入力してください。$/,
+      ],
+    ])('explains a rejected save: %i %s', (status, message, expected) => {
+      render(
+        <SourceForm
+          mode="edit"
+          onSubmit={mockOnSubmit}
+          isLoading={false}
+          error={new ApiError(message, status, undefined, true)}
+          onCancel={mockOnCancel}
+        />
+      );
+
+      expect(screen.getByText(expected)).toBeInTheDocument();
+      expect(screen.queryByText(new RegExp(message))).not.toBeInTheDocument();
     });
 
     it('should error alert have role="alert" for accessibility', () => {
@@ -695,7 +733,9 @@ describe('SourceForm', () => {
 
       const alert = screen.getByRole('alert');
       expect(alert).toBeInTheDocument();
-      expect(alert).toHaveTextContent('Network error');
+      expect(alert).toHaveTextContent(
+        '予期しない問題が発生しました。時間をおいて、もう一度お試しください。'
+      );
     });
 
     it('should not display error alert when error prop is null', () => {
@@ -969,7 +1009,7 @@ describe('SourceForm', () => {
       await user.click(submitButton);
 
       await waitFor(() => {
-        expect(screen.getByText(/name is required/i)).toBeInTheDocument();
+        expect(screen.getByText('名前を入力してください')).toBeInTheDocument();
       });
 
       expect(mockOnSubmit).not.toHaveBeenCalled();
@@ -1020,7 +1060,7 @@ describe('SourceForm', () => {
       await user.tab();
 
       await waitFor(() => {
-        expect(screen.getByText(/please enter a valid url/i)).toBeInTheDocument();
+        expect(screen.getByText(/で始まる URL を入力してください/)).toBeInTheDocument();
       });
 
       // Clear and test valid https://
@@ -1029,7 +1069,7 @@ describe('SourceForm', () => {
       await user.tab();
 
       await waitFor(() => {
-        expect(screen.queryByText(/please enter a valid url/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/で始まる URL を入力してください/)).not.toBeInTheDocument();
       });
     });
 
@@ -1068,7 +1108,9 @@ describe('SourceForm', () => {
       // Form data should be preserved
       expect(nameInput).toHaveValue('Test Source');
       expect(urlInput).toHaveValue('https://example.com/feed');
-      expect(screen.getByText('Save failed')).toBeInTheDocument();
+      expect(
+        screen.getByText('予期しない問題が発生しました。時間をおいて、もう一度お試しください。')
+      ).toBeInTheDocument();
     });
   });
 });

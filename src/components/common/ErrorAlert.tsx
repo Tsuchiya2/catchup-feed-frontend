@@ -14,6 +14,8 @@ interface ErrorAlertProps {
   error: Error | null;
   /** What to do when a write may have been applied (default: check the list, then retry) */
   afterUnknownWrite?: string;
+  /** Texts for 4xx responses whose message is unknown, by status */
+  statusMessages?: Readonly<Record<number, string>>;
   /** Optional callback when dismiss button is clicked */
   onDismiss?: () => void;
   /** Optional title for the alert */
@@ -29,7 +31,7 @@ interface ErrorAlertProps {
  * Renders nothing when error is null.
  *
  * Features:
- * - Displays the error's message (connection failures and 5xx in Japanese)
+ * - Displays the error in Japanese (see getErrorMessage)
  * - Optional dismiss button
  * - Customizable title
  * - Accessible with role="alert" and aria-live="polite"
@@ -46,6 +48,7 @@ interface ErrorAlertProps {
 export function ErrorAlert({
   error,
   afterUnknownWrite,
+  statusMessages,
   onDismiss,
   title = 'エラー',
   className,
@@ -62,7 +65,9 @@ export function ErrorAlert({
     >
       <AlertCircle className="h-4 w-4" />
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{getErrorMessage(error, afterUnknownWrite)}</AlertDescription>
+      <AlertDescription>
+        {getErrorMessage(error, afterUnknownWrite, statusMessages)}
+      </AlertDescription>
       {onDismiss && (
         <button
           type="button"

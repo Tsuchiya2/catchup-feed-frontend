@@ -17,7 +17,9 @@ describe('ErrorAlert', () => {
     render(<ErrorAlert error={error} />);
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(
+      screen.getByText('予期しない問題が発生しました。時間をおいて、もう一度お試しください。')
+    ).toBeInTheDocument();
   });
 
   it('displays default title "エラー"', () => {

@@ -12,6 +12,9 @@ export const SOURCE_LIMITS = {
   URL_MAX_LENGTH: 2048,
 } as const;
 
+/** Language the backend gives a source added without one (`sources.lang` DEFAULT) */
+export const DEFAULT_SOURCE_LANG = 'en';
+
 /**
  * Test IDs for source-related components
  * Used for automated testing and accessibility

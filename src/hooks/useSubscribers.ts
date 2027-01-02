@@ -26,6 +26,7 @@ import {
   revokeToken,
 } from '@/lib/api/endpoints/subscribers';
 import type { Subscriber, SubscriberInput, FeedToken, IssuedFeedToken } from '@/types/api';
+import { DisplayError } from '@/lib/api/errors';
 import { ERROR_MESSAGES } from '@/utils/errorMessages';
 import type { SubscriberFormData } from '@/utils/validation/subscriberValidation';
 
@@ -110,7 +111,7 @@ export function useUpdateSubscriber() {
       // The client returns undefined for an empty or malformed 200 body.
       // Sending a PUT without the current values would clear email and note.
       if (latest?.id !== id) {
-        throw new Error(ERROR_MESSAGES.LATEST_UNAVAILABLE);
+        throw new DisplayError(ERROR_MESSAGES.LATEST_UNAVAILABLE);
       }
       const { name, email, note } = { ...latest, ...edited };
       return updateSubscriber(id, { name, email: email || null, note: note || null });

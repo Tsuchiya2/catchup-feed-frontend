@@ -121,7 +121,7 @@ export function DeleteSourceDialog({
             data-testid={SOURCE_TEST_IDS.DELETE_ERROR}
             className="border border-destructive p-3 text-sm text-destructive"
           >
-            {getErrorMessage(error) || 'ソースを削除できませんでした。もう一度お試しください。'}
+            {getErrorMessage(error)}
           </div>
         )}
 

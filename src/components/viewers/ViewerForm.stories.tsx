@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { ApiError } from '@/lib/api/errors';
 import { ViewerForm } from './ViewerForm';
 
 /**
@@ -66,6 +67,6 @@ export const Submitting: Story = {
 export const WithError: Story = {
   args: {
     mode: 'create',
-    error: new Error('email already exists'),
+    error: new ApiError('email is already registered', 409, undefined, true),
   },
 };

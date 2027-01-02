@@ -95,10 +95,7 @@ export function Pagination({
   if (totalPages <= 1) return null;
 
   return (
-    <nav
-      aria-label="Pagination navigation"
-      className={cn('flex flex-col items-center gap-4', className)}
-    >
+    <nav aria-label="ページ送り" className={cn('flex flex-col items-center gap-4', className)}>
       {/* Page buttons */}
       <div className="flex items-center gap-1">
         {/* Previous button */}

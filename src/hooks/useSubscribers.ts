@@ -7,6 +7,9 @@
  * - ['subscribers']            - list
  * - ['subscribers', id]        - detail
  * - ['subscribers', id, 'tokens'] - token list per subscriber
+ *
+ * Writes invalidate on failure too: one may have been applied with only its
+ * response lost, and a stale list would invite a duplicate submission.
  */
 
 'use client';
@@ -76,7 +79,7 @@ export function useCreateSubscriber() {
 
   const mutation = useMutation({
     mutationFn: (input: SubscriberInput) => createSubscriber(input),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['subscribers'] });
     },
   });
@@ -103,6 +106,8 @@ export function useUpdateSubscriber() {
       updateSubscriber(id, input),
     onSuccess: (updated: Subscriber) => {
       queryClient.setQueryData(['subscribers', updated.id], updated);
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['subscribers'] });
     },
   });
@@ -124,7 +129,7 @@ export function useDeactivateSubscriber() {
 
   const mutation = useMutation({
     mutationFn: (id: number) => deactivateSubscriber(id),
-    onSuccess: (_data, id) => {
+    onSettled: (_data, _error, id) => {
       queryClient.invalidateQueries({ queryKey: ['subscribers'] });
       queryClient.invalidateQueries({ queryKey: ['subscribers', id] });
     },
@@ -173,7 +178,7 @@ export function useIssueToken(subscriberId: number) {
 
   const mutation = useMutation({
     mutationFn: (): Promise<IssuedFeedToken> => issueToken(subscriberId),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['subscribers', subscriberId, 'tokens'] });
     },
   });
@@ -194,7 +199,7 @@ export function useRevokeToken(subscriberId: number) {
 
   const mutation = useMutation({
     mutationFn: (tokenId: number) => revokeToken(tokenId),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['subscribers', subscriberId, 'tokens'] });
     },
   });

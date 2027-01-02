@@ -26,7 +26,7 @@ describe('Auth API Endpoints', () => {
       expect(apiClient.post).toHaveBeenCalledWith(
         '/auth/token',
         { email: 'admin@example.com', password: 'secret' },
-        { requiresAuth: false, retry: false }
+        { requiresAuth: false }
       );
       expect(result).toEqual({ token: 'jwt-abc' });
     });
@@ -70,7 +70,6 @@ describe('Auth API Endpoints', () => {
 
       expect(apiClient.post).toHaveBeenCalledWith('/auth/logout', undefined, {
         requiresAuth: false,
-        retry: false,
       });
     });
 

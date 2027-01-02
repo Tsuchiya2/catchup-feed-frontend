@@ -77,7 +77,7 @@ function getErrorStatus(error: unknown): number | undefined {
  * Provides mutation function with optimistic updates and automatic cache invalidation.
  * On mutation start, optimistically removes the source from the cache.
  * On error, rolls back to the previous state.
- * On success, invalidates the ['sources'] cache to refresh from the server.
+ * Either way, invalidates the ['sources'] cache to refresh from the server.
  *
  * Includes structured logging for all operations.
  *
@@ -183,7 +183,8 @@ export function useDeleteSource(): UseDeleteSourceReturn {
         });
       }
     },
-    onSuccess: () => {
+    // Also on failure: the write may have been applied with only its response lost.
+    onSettled: () => {
       // Invalidate sources cache to refresh from server
       queryClient.invalidateQueries({ queryKey: ['sources'] });
     },

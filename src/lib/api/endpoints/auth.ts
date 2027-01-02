@@ -33,9 +33,6 @@ export async function login(email: string, password: string): Promise<LoginRespo
 
   const response = await apiClient.post<LoginResponse>('/auth/token', requestBody, {
     requiresAuth: false, // A 401 here means wrong credentials, not an expired session
-    // Automatic retries would hide the reason for up to two minutes and use up
-    // the backend's limit of 5 attempts per minute. The user retries instead.
-    retry: false,
   });
 
   return response;
@@ -56,7 +53,6 @@ export async function login(email: string, password: string): Promise<LoginRespo
 export async function logout(): Promise<void> {
   await apiClient.post<void>('/auth/logout', undefined, {
     requiresAuth: false, // Logout endpoint is idempotent and auth-optional
-    retry: false,
   });
 }
 

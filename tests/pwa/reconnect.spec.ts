@@ -4,11 +4,12 @@
  */
 import type { BrowserContext, Page, Route } from '@playwright/test';
 import { fulfillJsonError, MOCK_API_URL } from '../e2e/support/api-mock';
+import { loseFirstWriteResponse } from '../e2e/support/lost-response';
 import { ISSUED_FEED_URL } from '../e2e/support/mock-data';
 import { expect, test } from '../e2e/support/test';
 import { waitForServiceWorker } from './support';
 
-/** 以降に再読み込みが起きたら sawReload が true になる。 */
+/** 以降に再読み込みが起きたら isSameDocument が false になる。 */
 async function markDocument(page: Page) {
   await page.evaluate(() => {
     (window as unknown as { __marked: boolean }).__marked = true;
@@ -132,6 +133,8 @@ test.describe('ログイン後の画面', () => {
     await expect(page.getByText('復帰後の名前')).toBeVisible();
   });
 
+  // 次の2件は TanStack Query の標準の復帰処理だけでも通る。QueryProvider の
+  // online リスナーを検査しているのは、上の「最新になる」の各テスト。
   test('役割の取得に失敗して隠れた操作は、復帰すると戻る', async ({ page, context, api }) => {
     await page.goto('/sources');
     await waitForServiceWorker(page);
@@ -166,7 +169,6 @@ test.describe('ログイン後の画面', () => {
   });
 
   test('オフライン中の操作は、取りやめたら復帰後に実行されない', async ({ page, context, api }) => {
-    test.slow(); // API クライアントの再試行が尽きるまで、約 7 秒かかる。
     await page.goto('/subscribers/1');
     await waitForServiceWorker(page);
     await page.getByRole('button', { name: 'トークン #101 を失効' }).click();
@@ -181,5 +183,45 @@ test.describe('ログイン後の画面', () => {
 
     await page.waitForTimeout(1_500);
     expect(api.tokens.find((token) => token.id === 101)?.active).toBe(true);
+  });
+
+  // サーバーでは成立し、応答だけが失われ、その後に回線が切れて戻る。再送すると
+  // 友人が二重に増え、URL を誰も知らない有効なトークンが残る。
+  test('応答が失われた友人の追加を、復帰後に再送しない', async ({ page, context, api }) => {
+    await page.goto('/subscribers');
+    await waitForServiceWorker(page);
+    const count = api.subscribers.length;
+    const writes = await loseFirstWriteResponse(context, () =>
+      api.subscribers.push({ ...api.subscribers[0], id: 500, name: 'Erin' })
+    );
+    await page.getByRole('button', { name: '友人を追加' }).first().click();
+    await page.getByTestId('subscriber-name-input').fill('Erin');
+    await page.getByTestId('subscriber-save-button').click();
+    await expect.poll(() => writes.length).toBe(1);
+    await disconnect(context);
+    await reconnect(context);
+
+    await expect(page.getByText('Erin', { exact: true }).first()).toBeAttached();
+    await page.waitForTimeout(2_500);
+    expect(writes).toEqual(['POST /subscribers']);
+    expect(api.subscribers).toHaveLength(count + 1);
+  });
+
+  test('応答が失われたトークンの発行を、復帰後に再送しない', async ({ page, context, api }) => {
+    await page.goto('/subscribers/1');
+    await waitForServiceWorker(page);
+    const count = api.tokens.length;
+    const writes = await loseFirstWriteResponse(context, () =>
+      api.tokens.push({ ...api.tokens[0], id: 500 })
+    );
+    await page.getByTestId('token-issue-button').click();
+    await expect.poll(() => writes.length).toBe(1);
+    await disconnect(context);
+    await reconnect(context);
+
+    await expect(page.getByText('TOKEN #500')).toBeAttached();
+    await page.waitForTimeout(2_500);
+    expect(writes).toEqual(['POST /subscribers/1/tokens']);
+    expect(api.tokens).toHaveLength(count + 1);
   });
 });

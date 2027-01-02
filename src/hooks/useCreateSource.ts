@@ -2,7 +2,7 @@
  * useCreateSource Hook
  *
  * Custom React hook for creating a new source.
- * Uses React Query mutation with cache invalidation on success.
+ * Uses React Query mutation with cache invalidation.
  */
 
 'use client';
@@ -33,7 +33,7 @@ interface UseCreateSourceReturn {
  * Custom hook for creating sources
  *
  * Provides mutation function with automatic cache invalidation.
- * On successful creation, invalidates the ['sources'] cache to refresh the list.
+ * On success or failure, invalidates the ['sources'] cache to refresh the list.
  *
  * @returns Mutation function, loading state, error, and reset function
  *
@@ -69,7 +69,8 @@ export function useCreateSource(): UseCreateSourceReturn {
     mutationFn: async (data: CreateSourceInput) => {
       await createSource(data);
     },
-    onSuccess: () => {
+    // Also on failure: the write may have been applied with only its response lost.
+    onSettled: () => {
       // Invalidate sources cache to refresh the list
       queryClient.invalidateQueries({ queryKey: ['sources'] });
     },

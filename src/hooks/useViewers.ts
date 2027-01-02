@@ -5,6 +5,9 @@
  *
  * Cache design:
  * - ['viewers'] - list (single flat list; no per-viewer detail endpoint)
+ *
+ * Writes invalidate on failure too: one may have been applied with only its
+ * response lost, and a stale list would invite a duplicate submission.
  */
 
 'use client';
@@ -49,7 +52,7 @@ export function useCreateViewer() {
 
   const mutation = useMutation({
     mutationFn: (input: ViewerCreateInput) => createViewer(input),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['viewers'] });
     },
   });
@@ -71,7 +74,7 @@ export function useUpdateViewer() {
   const mutation = useMutation({
     mutationFn: ({ id, input }: { id: number; input: ViewerUpdateInput }) =>
       updateViewer(id, input),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['viewers'] });
     },
   });
@@ -93,7 +96,7 @@ export function useSetViewerActive() {
 
   const mutation = useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) => setViewerActive(id, active),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['viewers'] });
     },
   });
@@ -115,7 +118,7 @@ export function useDeleteViewer() {
 
   const mutation = useMutation({
     mutationFn: (id: number) => deleteViewer(id),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['viewers'] });
     },
   });

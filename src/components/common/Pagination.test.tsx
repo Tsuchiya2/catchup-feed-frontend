@@ -26,7 +26,7 @@ describe('Pagination', () => {
 
     it('should render navigation element with aria-label', () => {
       render(<Pagination currentPage={1} totalPages={5} onPageChange={mockOnPageChange} />);
-      expect(screen.getByRole('navigation')).toHaveAttribute('aria-label', 'Pagination navigation');
+      expect(screen.getByRole('navigation')).toHaveAttribute('aria-label', 'ページ送り');
     });
 
     it('should apply custom className', () => {

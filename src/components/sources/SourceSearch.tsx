@@ -38,7 +38,8 @@ export interface SourceSearchProps {
  */
 export function toSearchParams(state: SourceSearchState): SourceSearchParams {
   return {
-    keyword: state.keyword || undefined,
+    // The backend rejects a blank keyword and trims the others
+    keyword: state.keyword.trim() || undefined,
     category: state.category ?? undefined,
     active: state.active ?? undefined,
   };
@@ -48,7 +49,7 @@ export function toSearchParams(state: SourceSearchState): SourceSearchParams {
  * Check if any filters are active
  */
 export function hasActiveFilters(state: SourceSearchState): boolean {
-  return !!(state.keyword || state.category || state.active !== null);
+  return !!(state.keyword.trim() || state.category || state.active !== null);
 }
 
 /**

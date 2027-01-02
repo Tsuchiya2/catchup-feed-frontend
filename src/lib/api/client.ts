@@ -355,7 +355,8 @@ class ApiClient {
           errorData.message || `Request failed with status ${response.status}`,
           response.status,
           errorData.details,
-          method !== 'GET'
+          method !== 'GET',
+          `${method} ${endpoint.split('?')[0]}`
         );
 
         // Handle CSRF validation failures

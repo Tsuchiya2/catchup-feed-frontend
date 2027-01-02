@@ -246,7 +246,7 @@ export class ApiMock {
       }
       if (method === 'POST') {
         if (!subscriber.active) {
-          await this.fulfillError(route, 409, 'subscriber is deactivated');
+          await this.fulfillError(route, 409, 'token cannot be issued: subscriber is deactivated');
           return;
         }
         const created: MockFeedToken = {

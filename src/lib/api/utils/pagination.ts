@@ -1,4 +1,5 @@
 import type { PaginatedResponse } from '@/types/api';
+import { logger } from '@/lib/logger';
 import { PAGINATION_CONFIG } from '@/lib/constants/pagination';
 
 /**
@@ -99,21 +100,19 @@ export function validatePaginatedResponse<T>(
   endpoint: string
 ): response is PaginatedResponse<T> {
   if (typeof response !== 'object' || response === null) {
-    console.error(`[API] Invalid response from ${endpoint}: Not an object`);
+    logger.error(`[API] Invalid response from ${endpoint}: Not an object`);
     return false;
   }
 
   const r = response as Record<string, unknown>;
 
   if (!Array.isArray(r.data)) {
-    console.error(`[API] Invalid response from ${endpoint}: Missing or invalid 'data' array`);
+    logger.error(`[API] Invalid response from ${endpoint}: Missing or invalid 'data' array`);
     return false;
   }
 
   if (typeof r.pagination !== 'object' || r.pagination === null) {
-    console.error(
-      `[API] Invalid response from ${endpoint}: Missing or invalid 'pagination' object`
-    );
+    logger.error(`[API] Invalid response from ${endpoint}: Missing or invalid 'pagination' object`);
     return false;
   }
 
@@ -122,7 +121,7 @@ export function validatePaginatedResponse<T>(
 
   for (const field of requiredFields) {
     if (typeof p[field] !== 'number') {
-      console.error(`[API] Invalid pagination metadata: Missing or invalid '${field}'`);
+      logger.error(`[API] Invalid pagination metadata: Missing or invalid '${field}'`);
       return false;
     }
   }

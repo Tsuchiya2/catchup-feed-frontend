@@ -1,13 +1,16 @@
 'use client';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useEffect, useState } from 'react';
+import { logRequestError } from '@/utils/errorMessages';
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        queryCache: new QueryCache({ onError: logRequestError }),
+        mutationCache: new MutationCache({ onError: logRequestError }),
         defaultOptions: {
           queries: {
             staleTime: 60000, // 60 seconds

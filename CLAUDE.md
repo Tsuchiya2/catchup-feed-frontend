@@ -11,6 +11,7 @@ Next.js 16(App Router)+ React 19 + TypeScript 6.0 + Tailwind 4 の PWA 運用ダ
   - `src/sw.ts`・`serwist.config.mjs`・登録・ビルド手順を触ったら `npm run test:pwa` を通す
 - Next.js の API や規約は、書く前に同梱ドキュメント `node_modules/next/dist/docs/` の該当ガイドで確認する(学習データの知識と食い違うことがある)
 - PWA(Serwist)を壊さない。**機微 API を足したら `src/sw.ts` の `SENSITIVE_API_SEGMENTS` にも追加する**(NetworkOnly にしないと私的データがディスクキャッシュに残る)。ビルド後にスマホ幅での表示確認を必ず行う(ユーザーの主要動線はスマホ)
+- **画面に英語のエラーを出さない**(D-55)。backend の文言(英語)は API の契約として変えず、`src/utils/errorMessages.ts` の対応表で日本語にする。backend に 4xx の文言が増えたら表にも足す(無くてもステータスごとの汎用文になり、元の文言は `Untranslated API error` の warn に残る)。利用者向けに書いた文を投げるときは `DisplayError` を使う
 - 認証は backend 発行の HttpOnly cookie(D-22)。localStorage / JS からの cookie 書き込みで JWT を保持しない。**ルート保護は `src/proxy.ts`(サーバー側)が担い、UI で隠すだけの担保は不可**。`viewer` ロール(D-27)は `/sources` の閲覧のみで、それ以外は proxy で遮断する
 - UI 部品は Radix + Tailwind 4 の既存パターン(`src/components/ui/`)と放送卓トークン(`--color-console-*`、角丸 0・影なし・1px ヘアライン)に合わせる。新規コンポーネントライブラリの導入は親の承認制
 - **backend API が無い領域をプレースホルダ(`—`)で描かない**。D-35(記事の音声プレイヤー)・D-38(記事詳細の右サイドバー / 左レールのホスト状態)・D-39(概況の5領域)で恒久 `—` を撤去した。復活させるなら backend の API 追加が先。design_handoff README の該当節も同時に改訂する

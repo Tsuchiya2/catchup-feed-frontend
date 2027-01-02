@@ -13,13 +13,13 @@ describe('validateSubscriberName', () => {
   });
 
   it('rejects empty and whitespace-only names', () => {
-    expect(validateSubscriberName('')).toBe('Name is required');
-    expect(validateSubscriberName('   ')).toBe('Name is required');
+    expect(validateSubscriberName('')).toBe('名前を入力してください');
+    expect(validateSubscriberName('   ')).toBe('名前を入力してください');
   });
 
   it('rejects names over the max length', () => {
     const long = 'a'.repeat(SUBSCRIBER_LIMITS.NAME_MAX_LENGTH + 1);
-    expect(validateSubscriberName(long)).toContain('Maximum');
+    expect(validateSubscriberName(long)).toContain('255 文字以内');
   });
 });
 
@@ -33,13 +33,13 @@ describe('validateSubscriberEmail', () => {
   });
 
   it('rejects malformed emails', () => {
-    expect(validateSubscriberEmail('not-an-email')).toBe('Please enter a valid email address');
-    expect(validateSubscriberEmail('a@b')).toBe('Please enter a valid email address');
+    expect(validateSubscriberEmail('not-an-email')).toBe('メールアドレスの形式が正しくありません');
+    expect(validateSubscriberEmail('a@b')).toBe('メールアドレスの形式が正しくありません');
   });
 
   it('rejects emails over the max length', () => {
     const long = `${'a'.repeat(SUBSCRIBER_LIMITS.EMAIL_MAX_LENGTH)}@example.com`;
-    expect(validateSubscriberEmail(long)).toContain('Maximum');
+    expect(validateSubscriberEmail(long)).toContain('255 文字以内');
   });
 });
 
@@ -50,7 +50,7 @@ describe('validateSubscriberNote', () => {
 
   it('rejects notes over the max length', () => {
     const long = 'a'.repeat(SUBSCRIBER_LIMITS.NOTE_MAX_LENGTH + 1);
-    expect(validateSubscriberNote(long)).toContain('Maximum');
+    expect(validateSubscriberNote(long)).toContain('1000 文字以内');
   });
 });
 
@@ -63,8 +63,8 @@ describe('validateSubscriberForm', () => {
 
   it('collects errors per field', () => {
     const errors = validateSubscriberForm({ name: '', email: 'bad', note: '' });
-    expect(errors.name).toBe('Name is required');
-    expect(errors.email).toBe('Please enter a valid email address');
+    expect(errors.name).toBe('名前を入力してください');
+    expect(errors.email).toBe('メールアドレスの形式が正しくありません');
     expect(errors.note).toBeUndefined();
   });
 });

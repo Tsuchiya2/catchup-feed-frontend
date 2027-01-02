@@ -39,7 +39,8 @@ export interface ArticleSearchProps {
  */
 export function toSearchParams(state: ArticleSearchState): ArticleSearchParams {
   return {
-    keyword: state.keyword || undefined,
+    // The backend rejects a blank keyword and trims the others
+    keyword: state.keyword.trim() || undefined,
     source_id: state.sourceId ?? undefined,
     from: state.fromDate ?? undefined,
     to: state.toDate ?? undefined,
@@ -50,7 +51,7 @@ export function toSearchParams(state: ArticleSearchState): ArticleSearchParams {
  * Check if any filters are active
  */
 export function hasActiveFilters(state: ArticleSearchState): boolean {
-  return !!(state.keyword || state.sourceId || state.fromDate || state.toDate);
+  return !!(state.keyword.trim() || state.sourceId || state.fromDate || state.toDate);
 }
 
 /**

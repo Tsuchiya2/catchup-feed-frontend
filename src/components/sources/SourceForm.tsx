@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { ErrorAlert } from '@/components/common/ErrorAlert';
 import { FormField } from '@/components/common/FormField';
 import { pickEdited } from '@/utils/editedFields';
-import { SOURCE_TEST_IDS, SOURCE_ARIA_LABELS } from '@/constants/source';
+import { DEFAULT_SOURCE_LANG, SOURCE_TEST_IDS, SOURCE_ARIA_LABELS } from '@/constants/source';
 import {
   validateSourceName,
   validateSourceFeedURL,
@@ -16,6 +16,7 @@ import {
   type SourceFormData,
   type SourceFormErrors,
 } from '@/utils/validation/sourceValidation';
+import { ERROR_MESSAGES } from '@/utils/errorMessages';
 import { SOURCE_CONFIG } from '@/config/sourceConfig';
 import type { SourceKind } from '@/types/api';
 
@@ -24,6 +25,12 @@ import type { SourceKind } from '@/types/api';
  * because it is a constrained select and needs no validation.
  */
 type TextField = Exclude<keyof SourceFormData, 'kind'>;
+
+/** Texts for a rejected save. A 400 is a feed URL problem whose reason the backend masks. */
+const SAVE_STATUS_MESSAGES = {
+  create: { 400: ERROR_MESSAGES.SOURCE_NOT_SAVED, 409: ERROR_MESSAGES.FEED_URL_TAKEN },
+  edit: { 400: ERROR_MESSAGES.SOURCE_NOT_SAVED, 409: ERROR_MESSAGES.FEED_URL_TAKEN_ON_EDIT },
+};
 
 /**
  * Selectable source kinds with display labels.
@@ -204,7 +211,7 @@ export function SourceForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {/* API Error Alert */}
-      <ErrorAlert error={error} />
+      <ErrorAlert error={error} statusMessages={SAVE_STATUS_MESSAGES[mode]} />
 
       {/* Name Field */}
       <FormField label="名前" required htmlFor="source-name" error={errors.name}>
@@ -308,10 +315,16 @@ export function SourceForm({
           onBlur={() => handleBlur('lang')}
           placeholder="例: ja, en(任意)"
           aria-invalid={!!errors.lang}
-          aria-describedby={errors.lang ? 'source-lang-error' : undefined}
+          aria-describedby={errors.lang ? 'source-lang-error source-lang-help' : 'source-lang-help'}
           disabled={isLoading}
           maxLength={SOURCE_CONFIG.LANG_MAX_LENGTH}
         />
+        <p
+          id="source-lang-help"
+          className="font-mono text-[11px] leading-[1.8] text-console-ink-faint"
+        >
+          空にして保存すると {DEFAULT_SOURCE_LANG}(英語)になります。
+        </p>
       </FormField>
 
       {/* Action Buttons */}

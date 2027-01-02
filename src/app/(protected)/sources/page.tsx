@@ -23,7 +23,11 @@ import {
   toSearchParams,
   hasActiveFilters,
 } from '@/components/sources/SourceSearch';
+import { ERROR_MESSAGES } from '@/utils/errorMessages';
 import type { Source } from '@/types/api';
+
+/** The backend masks a too long keyword or too many; a blank one is never sent. */
+const SEARCH_STATUS_MESSAGES = { 400: ERROR_MESSAGES.KEYWORD_INVALID };
 
 /**
  * Sources List Page Content
@@ -81,8 +85,9 @@ function SourcesPageContent() {
   React.useEffect(() => {
     const params = new URLSearchParams();
 
-    if (searchState.keyword) {
-      params.set('keyword', searchState.keyword);
+    const { keyword } = toSearchParams(searchState);
+    if (keyword) {
+      params.set('keyword', keyword);
     }
     if (searchState.category) {
       params.set('category', searchState.category);
@@ -222,7 +227,13 @@ function SourcesPageContent() {
       )}
 
       {/* Error State */}
-      {error && <ErrorMessage error={error} onRetry={refetch} />}
+      {error && (
+        <ErrorMessage
+          error={error}
+          statusMessages={isSearchMode ? SEARCH_STATUS_MESSAGES : undefined}
+          onRetry={refetch}
+        />
+      )}
 
       {/* Loading State */}
       {isLoading && (

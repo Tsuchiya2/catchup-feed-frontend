@@ -11,7 +11,7 @@ import {
 import { SourceForm } from './SourceForm';
 import { useUpdateSource } from '@/hooks/useUpdateSource';
 import { sourceToFormData } from '@/utils/sourceTransformers';
-import { SOURCE_TEST_IDS } from '@/constants/source';
+import { DEFAULT_SOURCE_LANG, SOURCE_TEST_IDS } from '@/constants/source';
 import type { Source, SourceFormData } from '@/types/api';
 
 /**
@@ -70,7 +70,11 @@ export function EditSourceDialog({ isOpen, onClose, source, onSuccess }: EditSou
    */
   const handleSubmit = async (_data: SourceFormData, edited: Partial<SourceFormData>) => {
     try {
-      await mutateAsync({ id: source.id, data: edited });
+      await mutateAsync({
+        id: source.id,
+        // The backend reads an empty lang as "no change", so send the default.
+        data: edited.lang === '' ? { ...edited, lang: DEFAULT_SOURCE_LANG } : edited,
+      });
       reset();
       onSuccess?.();
       onClose();

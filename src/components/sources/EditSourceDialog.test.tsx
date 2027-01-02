@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EditSourceDialog } from './EditSourceDialog';
+import { ApiError } from '@/lib/api/errors';
 import * as useUpdateSourceModule from '@/hooks/useUpdateSource';
 import type { Source } from '@/types/api';
 
@@ -173,6 +174,33 @@ describe('EditSourceDialog', () => {
       });
     });
 
+    it('sends the default language when the language is cleared', async () => {
+      const user = userEvent.setup();
+      mockMutateAsync.mockResolvedValueOnce(undefined);
+      render(<EditSourceDialog {...defaultProps} source={{ ...mockSource, lang: 'ja' }} />);
+
+      const langInput = screen.getByLabelText('言語');
+      expect(langInput).toHaveAccessibleDescription('空にして保存すると en(英語)になります。');
+      await user.clear(langInput);
+      await user.click(screen.getByRole('button', { name: '保存する' }));
+
+      await waitFor(() => {
+        expect(mockMutateAsync).toHaveBeenCalledWith({ id: 1, data: { lang: 'en' } });
+      });
+    });
+
+    it('does not send the language when it was not touched', async () => {
+      const user = userEvent.setup();
+      mockMutateAsync.mockResolvedValueOnce(undefined);
+      render(<EditSourceDialog {...defaultProps} source={{ ...mockSource, lang: 'ja' }} />);
+
+      await user.type(screen.getByLabelText('カテゴリ'), 'x');
+      await user.click(screen.getByRole('button', { name: '保存する' }));
+
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledTimes(1));
+      expect(mockMutateAsync.mock.calls[0]?.[0].data).not.toHaveProperty('lang');
+    });
+
     it('calls reset after successful submission', async () => {
       const user = userEvent.setup();
       mockMutateAsync.mockResolvedValueOnce(undefined);
@@ -256,7 +284,7 @@ describe('EditSourceDialog', () => {
 
       // Check that error message is displayed
       await waitFor(() => {
-        expect(screen.getByText(/name is required/i)).toBeInTheDocument();
+        expect(screen.getByText('名前を入力してください')).toBeInTheDocument();
       });
     });
 
@@ -275,7 +303,7 @@ describe('EditSourceDialog', () => {
 
       // Check that error message is displayed
       await waitFor(() => {
-        expect(screen.getByText(/feed url is required/i)).toBeInTheDocument();
+        expect(screen.getByText('フィード URL を入力してください')).toBeInTheDocument();
       });
     });
 
@@ -299,7 +327,7 @@ describe('EditSourceDialog', () => {
       });
 
       // Error should be visible
-      expect(screen.getByText(/name is required/i)).toBeInTheDocument();
+      expect(screen.getByText('名前を入力してください')).toBeInTheDocument();
     });
 
     it('does not call API when validation errors exist', async () => {
@@ -339,8 +367,8 @@ describe('EditSourceDialog', () => {
 
       // Should show both errors
       await waitFor(() => {
-        expect(screen.getByText(/name is required/i)).toBeInTheDocument();
-        expect(screen.getByText(/feed url is required/i)).toBeInTheDocument();
+        expect(screen.getByText('名前を入力してください')).toBeInTheDocument();
+        expect(screen.getByText('フィード URL を入力してください')).toBeInTheDocument();
       });
 
       // Dialog should remain open
@@ -353,7 +381,7 @@ describe('EditSourceDialog', () => {
 
   describe('API Error Tests', () => {
     it('displays error message when API returns 500 error', async () => {
-      const apiError = new Error('Internal Server Error');
+      const apiError = new ApiError('internal server error', 500, undefined, true);
 
       vi.mocked(useUpdateSourceModule.useUpdateSource).mockReturnValue({
         updateSource: vi.fn(),
@@ -366,7 +394,9 @@ describe('EditSourceDialog', () => {
 
       render(<EditSourceDialog {...defaultProps} />);
 
-      expect(screen.getByText('Internal Server Error')).toBeInTheDocument();
+      expect(
+        screen.getByText(/^サーバーで問題が発生しました。操作は完了している/)
+      ).toBeInTheDocument();
     });
 
     it('does not close dialog when API call fails', async () => {
@@ -442,7 +472,9 @@ describe('EditSourceDialog', () => {
       const { rerender } = render(<EditSourceDialog {...defaultProps} />);
       rerender(<EditSourceDialog {...defaultProps} />);
 
-      expect(screen.getByText('API Error')).toBeInTheDocument();
+      expect(
+        screen.getByText('予期しない問題が発生しました。時間をおいて、もう一度お試しください。')
+      ).toBeInTheDocument();
     });
   });
 

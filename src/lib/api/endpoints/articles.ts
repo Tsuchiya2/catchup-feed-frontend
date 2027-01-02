@@ -117,7 +117,8 @@ function buildSearchQueryString(params?: ArticleSearchParams): string {
  */
 export async function getArticles(query?: ArticlesQuery): Promise<PaginatedArticlesResponse> {
   const queryString = buildQueryString(query);
-  const endpoint = `/articles${queryString}`;
+  const path = '/articles';
+  const endpoint = `${path}${queryString}`;
 
   // Performance measurement start
   const perfMarkStart = `api-get-articles-${Date.now()}`;
@@ -127,12 +128,8 @@ export async function getArticles(query?: ArticlesQuery): Promise<PaginatedArtic
     const response = await apiClient.get<PaginatedArticlesResponse>(endpoint);
 
     // Validate response structure
-    if (!validatePaginatedResponse<Article>(response, endpoint)) {
-      console.error(`[API] Response validation failed for ${endpoint}`, {
-        timestamp: new Date().toISOString(),
-        query,
-      });
-      throw new Error(`Invalid paginated response from ${endpoint}`);
+    if (!validatePaginatedResponse<Article>(response, path)) {
+      throw new Error(`Invalid paginated response from ${path}`);
     }
 
     // Log API response for debugging
@@ -192,16 +189,7 @@ export async function getArticles(query?: ArticlesQuery): Promise<PaginatedArtic
       pagination: response.pagination,
     };
   } catch (error) {
-    // Enhanced error logging
-    console.error(`[API] Error in getArticles`, {
-      timestamp: new Date().toISOString(),
-      endpoint,
-      query,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined,
-    });
-
-    // Clean up performance marks on error
+    // QueryProvider logs the error; only clean up performance marks here
     performance.clearMarks(perfMarkStart);
     performance.clearMeasures('API: getArticles');
 
@@ -236,7 +224,9 @@ export async function searchArticles(
   params?: ArticleSearchParams
 ): Promise<PaginatedArticlesResponse> {
   const queryString = buildSearchQueryString(params);
-  const endpoint = `/articles/search${queryString}`;
+  // Goes to error messages and logs, so without the query (the search words)
+  const path = '/articles/search';
+  const endpoint = `${path}${queryString}`;
 
   // Performance measurement start
   const perfMarkStart = `api-search-articles-${Date.now()}`;
@@ -246,12 +236,8 @@ export async function searchArticles(
     const response = await apiClient.get<PaginatedArticlesResponse>(endpoint);
 
     // Validate response structure
-    if (!validatePaginatedResponse<Article>(response, endpoint)) {
-      console.error(`[API] Response validation failed for ${endpoint}`, {
-        timestamp: new Date().toISOString(),
-        params,
-      });
-      throw new Error(`Invalid paginated response from ${endpoint}`);
+    if (!validatePaginatedResponse<Article>(response, path)) {
+      throw new Error(`Invalid paginated response from ${path}`);
     }
 
     // Log API response for debugging
@@ -314,16 +300,7 @@ export async function searchArticles(
       pagination: response.pagination,
     };
   } catch (error) {
-    // Enhanced error logging
-    console.error(`[API] Error in searchArticles`, {
-      timestamp: new Date().toISOString(),
-      endpoint,
-      params,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined,
-    });
-
-    // Clean up performance marks on error
+    // QueryProvider logs the error; only clean up performance marks here
     performance.clearMarks(perfMarkStart);
     performance.clearMeasures('API: searchArticles');
 

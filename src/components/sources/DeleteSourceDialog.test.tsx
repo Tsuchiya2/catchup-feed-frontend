@@ -221,7 +221,9 @@ describe('DeleteSourceDialog', () => {
 
       render(<DeleteSourceDialog {...defaultProps} />);
 
-      expect(screen.getByText('Failed to delete source')).toBeInTheDocument();
+      expect(
+        screen.getByText('予期しない問題が発生しました。時間をおいて、もう一度お試しください。')
+      ).toBeInTheDocument();
       expect(screen.getByRole('alert')).toBeInTheDocument();
     });
 
@@ -279,7 +281,7 @@ describe('DeleteSourceDialog', () => {
       render(<DeleteSourceDialog {...defaultProps} />);
 
       expect(
-        screen.getByText('ソースを削除できませんでした。もう一度お試しください。')
+        screen.getByText('予期しない問題が発生しました。時間をおいて、もう一度お試しください。')
       ).toBeInTheDocument();
     });
   });
@@ -412,7 +414,9 @@ describe('DeleteSourceDialog', () => {
 
       const alert = screen.getByRole('alert');
       expect(alert).toBeInTheDocument();
-      expect(alert).toHaveTextContent('Test error');
+      expect(alert).toHaveTextContent(
+        '予期しない問題が発生しました。時間をおいて、もう一度お試しください。'
+      );
     });
 
     it('dialog has proper heading structure', () => {
@@ -562,7 +566,9 @@ describe('DeleteSourceDialog', () => {
       rerender(<DeleteSourceDialog {...defaultProps} />);
 
       // Error should be visible
-      expect(screen.getByText('First attempt failed')).toBeInTheDocument();
+      expect(
+        screen.getByText('予期しない問題が発生しました。時間をおいて、もう一度お試しください。')
+      ).toBeInTheDocument();
 
       // Reset state
       vi.mocked(useDeleteSourceModule.useDeleteSource).mockReturnValue({

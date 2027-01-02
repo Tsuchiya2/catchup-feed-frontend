@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { searchArticles } from '../articles';
 import { apiClient } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
+import { validatePaginatedResponse } from '@/lib/api/utils/pagination';
 import type { PaginatedArticlesResponse, Article } from '@/types/api';
 
 // Mock the API client
@@ -37,6 +38,19 @@ vi.mock('@/utils/logger', () => ({
 describe('Articles API Endpoints', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('keeps the search words out of the console and the error of a broken response', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ unexpected: true });
+    vi.mocked(validatePaginatedResponse).mockReturnValueOnce(false);
+    await expect(searchArticles({ keyword: 'himitsu' })).rejects.toThrow(
+      /^Invalid paginated response from \/articles\/search$/
+    );
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError('bad himitsu', 400));
+    await expect(searchArticles({ keyword: 'himitsu' })).rejects.toThrow(ApiError);
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain('himitsu');
+    consoleError.mockRestore();
   });
 
   afterEach(() => {

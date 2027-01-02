@@ -5,6 +5,7 @@
  */
 
 import { SUBSCRIBER_LIMITS } from '@/constants/subscriber';
+import { ERROR_MESSAGES } from '@/utils/errorMessages';
 
 /**
  * Form data for subscriber create/edit
@@ -32,10 +33,10 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export function validateSubscriberName(name: string): string | undefined {
   if (!name || name.trim().length === 0) {
-    return 'Name is required';
+    return ERROR_MESSAGES.NAME_REQUIRED;
   }
   if (name.length > SUBSCRIBER_LIMITS.NAME_MAX_LENGTH) {
-    return `Maximum ${SUBSCRIBER_LIMITS.NAME_MAX_LENGTH} characters allowed`;
+    return ERROR_MESSAGES.NAME_MAX_LENGTH;
   }
   return undefined;
 }
@@ -48,10 +49,10 @@ export function validateSubscriberEmail(email: string): string | undefined {
     return undefined;
   }
   if (email.length > SUBSCRIBER_LIMITS.EMAIL_MAX_LENGTH) {
-    return `Maximum ${SUBSCRIBER_LIMITS.EMAIL_MAX_LENGTH} characters allowed`;
+    return ERROR_MESSAGES.EMAIL_MAX_LENGTH;
   }
   if (!EMAIL_PATTERN.test(email.trim())) {
-    return 'Please enter a valid email address';
+    return ERROR_MESSAGES.EMAIL_INVALID;
   }
   return undefined;
 }
@@ -64,7 +65,7 @@ export function validateSubscriberNote(note: string): string | undefined {
     return undefined;
   }
   if (note.length > SUBSCRIBER_LIMITS.NOTE_MAX_LENGTH) {
-    return `Maximum ${SUBSCRIBER_LIMITS.NOTE_MAX_LENGTH} characters allowed`;
+    return ERROR_MESSAGES.NOTE_MAX_LENGTH;
   }
   return undefined;
 }

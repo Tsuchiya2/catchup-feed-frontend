@@ -243,7 +243,9 @@ describe('AddSourceDialog', () => {
 
       render(<AddSourceDialog {...defaultProps} />);
 
-      expect(screen.getByText('Failed to create source')).toBeInTheDocument();
+      expect(
+        screen.getByText('予期しない問題が発生しました。時間をおいて、もう一度お試しください。')
+      ).toBeInTheDocument();
     });
 
     it('does not close dialog when submission fails', async () => {

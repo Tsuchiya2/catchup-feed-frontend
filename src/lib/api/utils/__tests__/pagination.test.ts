@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { logger } from '@/lib/logger';
 import {
   buildPaginationQuery,
   extractPaginationMetadata,
@@ -585,11 +586,11 @@ describe('pagination utils', () => {
   });
 
   describe('validatePaginatedResponse', () => {
-    let consoleErrorSpy: any;
+    let loggerErrorSpy: any;
 
     beforeEach(() => {
-      // Suppress console errors in tests
-      consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      // Suppress logged errors in tests
+      loggerErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
     });
 
     afterEach(() => {
@@ -682,7 +683,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           '[API] Invalid response from /api/articles: Not an object'
         );
       });
@@ -693,7 +694,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           '[API] Invalid response from /api/articles: Not an object'
         );
       });
@@ -726,7 +727,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           "[API] Invalid response from /api/articles: Missing or invalid 'data' array"
         );
       });
@@ -748,7 +749,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           "[API] Invalid response from /api/articles: Missing or invalid 'data' array"
         );
       });
@@ -783,7 +784,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           "[API] Invalid response from /api/articles: Missing or invalid 'pagination' object"
         );
       });
@@ -848,7 +849,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           "[API] Invalid pagination metadata: Missing or invalid 'page'"
         );
       });
@@ -869,7 +870,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           "[API] Invalid pagination metadata: Missing or invalid 'limit'"
         );
       });
@@ -890,7 +891,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           "[API] Invalid pagination metadata: Missing or invalid 'total'"
         );
       });
@@ -911,7 +912,7 @@ describe('pagination utils', () => {
 
         // Assert
         expect(result).toBe(false);
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           "[API] Invalid pagination metadata: Missing or invalid 'total_pages'"
         );
       });
@@ -1041,7 +1042,7 @@ describe('pagination utils', () => {
         validatePaginatedResponse(response, endpoint);
 
         // Assert
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect(loggerErrorSpy).toHaveBeenCalledWith(
           `[API] Invalid response from ${endpoint}: Not an object`
         );
       });

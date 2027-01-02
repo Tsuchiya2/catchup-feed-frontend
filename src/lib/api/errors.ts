@@ -24,24 +24,32 @@ export class ApiError extends Error {
   public readonly isWrite: boolean;
 
   /**
+   * Method and path of the failed request, without its query (it may hold user input)
+   */
+  public readonly operation?: string;
+
+  /**
    * Create a new API error
    *
    * @param message - Error message
    * @param status - HTTP status code
    * @param details - Additional error details
    * @param isWrite - Whether the failed request was a write
+   * @param operation - Method and path of the failed request, without its query
    */
   constructor(
     message: string,
     status: number,
     details?: Record<string, unknown>,
-    isWrite: boolean = false
+    isWrite: boolean = false,
+    operation?: string
   ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.details = details;
     this.isWrite = isWrite;
+    this.operation = operation;
 
     // Maintains proper stack trace for where our error was thrown (only available on V8)
     if (Error.captureStackTrace) {
@@ -104,5 +112,16 @@ export class TimeoutError extends Error {
     if (Error.captureStackTrace) {
       Error.captureStackTrace(this, TimeoutError);
     }
+  }
+}
+
+/**
+ * An error raised by the frontend whose message is written for the user and is
+ * shown as is. Any other error's message is internal and is never displayed.
+ */
+export class DisplayError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DisplayError';
   }
 }

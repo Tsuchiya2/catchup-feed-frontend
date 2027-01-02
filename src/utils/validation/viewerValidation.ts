@@ -7,6 +7,7 @@
  */
 
 import { VIEWER_LIMITS } from '@/constants/viewer';
+import { ERROR_MESSAGES } from '@/utils/errorMessages';
 
 /**
  * Form data for viewer create/edit
@@ -34,10 +35,10 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export function validateViewerName(name: string): string | undefined {
   if (!name || name.trim().length === 0) {
-    return 'Name is required';
+    return ERROR_MESSAGES.NAME_REQUIRED;
   }
   if (name.length > VIEWER_LIMITS.NAME_MAX_LENGTH) {
-    return `Maximum ${VIEWER_LIMITS.NAME_MAX_LENGTH} characters allowed`;
+    return ERROR_MESSAGES.NAME_MAX_LENGTH;
   }
   return undefined;
 }
@@ -47,13 +48,13 @@ export function validateViewerName(name: string): string | undefined {
  */
 export function validateViewerEmail(email: string): string | undefined {
   if (!email || email.trim().length === 0) {
-    return 'Email is required';
+    return ERROR_MESSAGES.EMAIL_REQUIRED;
   }
   if (email.length > VIEWER_LIMITS.EMAIL_MAX_LENGTH) {
-    return `Maximum ${VIEWER_LIMITS.EMAIL_MAX_LENGTH} characters allowed`;
+    return ERROR_MESSAGES.EMAIL_MAX_LENGTH;
   }
   if (!EMAIL_PATTERN.test(email.trim())) {
-    return 'Please enter a valid email address';
+    return ERROR_MESSAGES.EMAIL_INVALID;
   }
   return undefined;
 }
@@ -74,14 +75,14 @@ export function validateViewerPassword(
   options: { required: boolean }
 ): string | undefined {
   if (!password || password.length === 0) {
-    return options.required ? 'Password is required' : undefined;
+    return options.required ? ERROR_MESSAGES.PASSWORD_REQUIRED : undefined;
   }
   const bytes = new TextEncoder().encode(password).length;
   if (bytes < VIEWER_LIMITS.PASSWORD_MIN_BYTES) {
-    return `Password must be at least ${VIEWER_LIMITS.PASSWORD_MIN_BYTES} bytes`;
+    return ERROR_MESSAGES.PASSWORD_TOO_SHORT;
   }
   if (bytes > VIEWER_LIMITS.PASSWORD_MAX_BYTES) {
-    return `Password must be at most ${VIEWER_LIMITS.PASSWORD_MAX_BYTES} bytes`;
+    return ERROR_MESSAGES.PASSWORD_TOO_LONG;
   }
   return undefined;
 }

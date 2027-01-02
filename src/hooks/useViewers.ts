@@ -21,6 +21,7 @@ import {
   deleteViewer,
 } from '@/lib/api/endpoints/viewers';
 import type { ViewerCreateInput } from '@/types/api';
+import { DisplayError } from '@/lib/api/errors';
 import { ERROR_MESSAGES } from '@/utils/errorMessages';
 import type { ViewerFormData } from '@/utils/validation/viewerValidation';
 
@@ -83,11 +84,11 @@ export function useUpdateViewer() {
       const viewers = await getViewers({ retry: false });
       // The client returns undefined for an empty or malformed 200 body.
       if (!Array.isArray(viewers)) {
-        throw new Error(ERROR_MESSAGES.LATEST_UNAVAILABLE);
+        throw new DisplayError(ERROR_MESSAGES.LATEST_UNAVAILABLE);
       }
       const latest = viewers.find((viewer) => viewer.id === id);
       if (!latest) {
-        throw new Error(ERROR_MESSAGES.VIEWER_NOT_FOUND);
+        throw new DisplayError(ERROR_MESSAGES.VIEWER_NOT_FOUND);
       }
       return updateViewer(id, {
         name: edited.name ?? latest.name,

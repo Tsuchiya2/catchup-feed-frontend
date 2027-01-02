@@ -100,7 +100,7 @@ test.describe('ログイン後の画面', () => {
     );
     await context.setOffline(false);
 
-    await expect(page.getByText('取り直しの失敗')).toBeAttached({ timeout: 15_000 });
+    await expect(page.getByText('対象のデータが見つかりませんでした')).toBeAttached({ timeout: 15_000 });
     await expect(page.getByTestId('issued-token-feed-url')).toHaveText(ISSUED_FEED_URL);
   });
 

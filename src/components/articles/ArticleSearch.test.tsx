@@ -325,3 +325,11 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters(state)).toBe(true);
   });
 });
+
+describe('blank keyword', () => {
+  it.each([' ', '\u3000', '\t', ' \u3000\t\n'])('treats %j as no keyword', (keyword) => {
+    const state = { keyword, sourceId: null, fromDate: null, toDate: null };
+    expect(toSearchParams(state).keyword).toBeUndefined();
+    expect(hasActiveFilters(state)).toBe(false);
+  });
+});

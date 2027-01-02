@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { ApiError } from '@/lib/api/errors';
 import { SubscriberForm } from './SubscriberForm';
 
 /**
@@ -67,6 +68,6 @@ export const Loading: Story = {
 export const WithError: Story = {
   args: {
     ...Create.args,
-    error: new Error('name is required'),
+    error: new ApiError('email is invalid', 400, undefined, true),
   },
 };

@@ -479,6 +479,38 @@ describe('ApiClient', () => {
       expect(global.fetch).toHaveBeenCalledTimes(2);
     });
 
+    const failures = {
+      'network error': () => Promise.reject(new TypeError('Failed to fetch')),
+      timeout: () => Promise.reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })),
+      'server error': () =>
+        Promise.resolve({
+          ok: false,
+          status: 503,
+          json: async () => ({ message: 'Unavailable' }),
+          headers: new Headers(),
+        }),
+    };
+    const retry = { maxRetries: 2, initialDelay: 1, maxDelay: 1 };
+
+    describe.each(Object.entries(failures))('on %s', (_name, fail) => {
+      it('should retry GET', async () => {
+        global.fetch = vi.fn().mockImplementation(fail);
+
+        await expect(apiClient.request('/read', { retry })).rejects.toThrow();
+        expect(global.fetch).toHaveBeenCalledTimes(3);
+      });
+
+      it.each(['POST', 'PUT', 'PATCH', 'DELETE'] as const)(
+        'should send %s only once',
+        async (method) => {
+          global.fetch = vi.fn().mockImplementation(fail);
+
+          await expect(apiClient.request('/write', { method, retry })).rejects.toThrow();
+          expect(global.fetch).toHaveBeenCalledTimes(1);
+        }
+      );
+    });
+
     it('should disable retries when retry is false', async () => {
       // Arrange
       global.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));

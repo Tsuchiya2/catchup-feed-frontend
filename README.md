@@ -141,7 +141,7 @@ docker compose logs -f web
 | `npm run test` | Vitest(ユニット/統合) |
 | `npm run test:coverage` | カバレッジ付きテスト |
 | `npm run test:e2e` | Playwright(E2E) |
-| `npm run test:pwa` | Playwright(本番ビルドの Service Worker。登録・precache・オフライン・機微 API の非保存) |
+| `npm run test:pwa` | Playwright(本番ビルドの Service Worker。登録・precache・オフライン・機微 API の非保存・回線の復帰) |
 | `npm run storybook` / `npm run build-storybook` | Storybook 起動 / ビルド |
 | `npm run analyze` | バンドル解析(`next analyze`。結果をブラウザで開く) |
 

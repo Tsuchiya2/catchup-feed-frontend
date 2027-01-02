@@ -1,8 +1,24 @@
+import * as React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ActiveToggle } from '../ActiveToggle';
 import { ApiError, NetworkError } from '@/lib/api/errors';
+
+/** Parent that, like the sources page, passes back the value the server accepted. */
+function ToggleWithServer(props: React.ComponentProps<typeof ActiveToggle>) {
+  const [active, setActive] = React.useState(props.active);
+  return (
+    <ActiveToggle
+      {...props}
+      active={active}
+      onToggle={async (id, next) => {
+        await props.onToggle(id, next);
+        setActive(next);
+      }}
+    />
+  );
+}
 
 describe('ActiveToggle', () => {
   const mockOnToggle = vi.fn();
@@ -18,21 +34,21 @@ describe('ActiveToggle', () => {
   const defaultProps = {
     sourceId: 1,
     sourceName: 'Test Source',
-    initialActive: true,
+    active: true,
     onToggle: mockOnToggle,
   };
 
   describe('Rendering', () => {
-    it('should render toggle in active state when initialActive is true', () => {
-      render(<ActiveToggle {...defaultProps} initialActive={true} />);
+    it('should render toggle in active state when active is true', () => {
+      render(<ActiveToggle {...defaultProps} active={true} />);
 
       const toggle = screen.getByRole('switch');
       expect(toggle).toBeInTheDocument();
       expect(toggle).toBeChecked();
     });
 
-    it('should render toggle in inactive state when initialActive is false', () => {
-      render(<ActiveToggle {...defaultProps} initialActive={false} />);
+    it('should render toggle in inactive state when active is false', () => {
+      render(<ActiveToggle {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
       expect(toggle).toBeInTheDocument();
@@ -72,7 +88,7 @@ describe('ActiveToggle', () => {
       const user = userEvent.setup();
       mockOnToggle.mockResolvedValue(undefined);
 
-      render(<ActiveToggle {...defaultProps} initialActive={true} />);
+      render(<ActiveToggle {...defaultProps} active={true} />);
 
       const toggle = screen.getByRole('switch');
       await user.click(toggle);
@@ -85,7 +101,7 @@ describe('ActiveToggle', () => {
       const user = userEvent.setup();
       mockOnToggle.mockResolvedValue(undefined);
 
-      render(<ActiveToggle {...defaultProps} initialActive={true} />);
+      render(<ToggleWithServer {...defaultProps} active={true} />);
 
       const toggle = screen.getByRole('switch');
       expect(toggle).toBeChecked();
@@ -101,7 +117,7 @@ describe('ActiveToggle', () => {
       const user = userEvent.setup();
       mockOnToggle.mockResolvedValue(undefined);
 
-      render(<ActiveToggle {...defaultProps} initialActive={false} />);
+      render(<ToggleWithServer {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
       expect(toggle).not.toBeChecked();
@@ -113,6 +129,34 @@ describe('ActiveToggle', () => {
       });
     });
 
+    it('should follow the server value when it changes elsewhere', () => {
+      const { rerender } = render(<ActiveToggle {...defaultProps} active={true} />);
+
+      rerender(<ActiveToggle {...defaultProps} active={false} />);
+
+      expect(screen.getByRole('switch')).not.toBeChecked();
+    });
+
+    it('should keep the requested value while the request is in flight', async () => {
+      const user = userEvent.setup();
+      let resolveToggle: () => void;
+      mockOnToggle.mockReturnValue(new Promise<void>((resolve) => (resolveToggle = resolve)));
+
+      const { rerender } = render(<ActiveToggle {...defaultProps} active={true} />);
+      const toggle = screen.getByRole('switch');
+      await user.click(toggle);
+
+      // A refetch during the request brings the new value, then the old one.
+      rerender(<ActiveToggle {...defaultProps} active={false} />);
+      rerender(<ActiveToggle {...defaultProps} active={true} />);
+      expect(toggle).not.toBeChecked();
+
+      rerender(<ActiveToggle {...defaultProps} active={false} />);
+      resolveToggle!();
+      await waitFor(() => expect(toggle).toBeEnabled());
+      expect(toggle).not.toBeChecked();
+    });
+
     it('should update state optimistically before API call completes', async () => {
       const user = userEvent.setup();
       let resolveToggle: () => void;
@@ -121,7 +165,7 @@ describe('ActiveToggle', () => {
       });
       mockOnToggle.mockReturnValue(togglePromise);
 
-      render(<ActiveToggle {...defaultProps} initialActive={false} />);
+      render(<ActiveToggle {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
       await user.click(toggle);
@@ -221,7 +265,7 @@ describe('ActiveToggle', () => {
       const user = userEvent.setup();
       mockOnToggle.mockRejectedValue(new Error('Network error'));
 
-      render(<ActiveToggle {...defaultProps} initialActive={false} />);
+      render(<ActiveToggle {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
       await user.click(toggle);
@@ -239,7 +283,7 @@ describe('ActiveToggle', () => {
       const user = userEvent.setup();
       mockOnToggle.mockRejectedValue(new Error('API error'));
 
-      render(<ActiveToggle {...defaultProps} initialActive={true} />);
+      render(<ActiveToggle {...defaultProps} active={true} />);
 
       const toggle = screen.getByRole('switch');
 
@@ -355,7 +399,7 @@ describe('ActiveToggle', () => {
       // First attempt fails
       mockOnToggle.mockRejectedValueOnce(new Error('First error'));
 
-      render(<ActiveToggle {...defaultProps} initialActive={false} />);
+      render(<ActiveToggle {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
 
@@ -400,7 +444,7 @@ describe('ActiveToggle', () => {
       const user = userEvent.setup();
       mockOnToggle.mockResolvedValue(undefined);
 
-      render(<ActiveToggle {...defaultProps} initialActive={false} />);
+      render(<ActiveToggle {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
 
@@ -415,7 +459,7 @@ describe('ActiveToggle', () => {
       const user = userEvent.setup();
       mockOnToggle.mockResolvedValue(undefined);
 
-      render(<ActiveToggle {...defaultProps} initialActive={false} />);
+      render(<ActiveToggle {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
 
@@ -447,16 +491,11 @@ describe('ActiveToggle', () => {
 
       render(
         <>
-          <ActiveToggle
-            sourceId={1}
-            sourceName="Source 1"
-            initialActive={true}
-            onToggle={mockOnToggle1}
-          />
+          <ActiveToggle sourceId={1} sourceName="Source 1" active={true} onToggle={mockOnToggle1} />
           <ActiveToggle
             sourceId={2}
             sourceName="Source 2"
-            initialActive={false}
+            active={false}
             onToggle={mockOnToggle2}
           />
         </>
@@ -482,16 +521,11 @@ describe('ActiveToggle', () => {
 
       render(
         <>
-          <ActiveToggle
-            sourceId={1}
-            sourceName="Source 1"
-            initialActive={true}
-            onToggle={mockOnToggle1}
-          />
+          <ActiveToggle sourceId={1} sourceName="Source 1" active={true} onToggle={mockOnToggle1} />
           <ActiveToggle
             sourceId={2}
             sourceName="Source 2"
-            initialActive={false}
+            active={false}
             onToggle={mockOnToggle2}
           />
         </>
@@ -535,7 +569,7 @@ describe('ActiveToggle', () => {
       const user = userEvent.setup();
       mockOnToggle.mockResolvedValue(undefined);
 
-      render(<ActiveToggle {...defaultProps} initialActive={false} />);
+      render(<ActiveToggle {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
 
@@ -556,13 +590,13 @@ describe('ActiveToggle', () => {
     });
 
     it('should maintain state across re-renders', async () => {
-      const { rerender } = render(<ActiveToggle {...defaultProps} initialActive={false} />);
+      const { rerender } = render(<ActiveToggle {...defaultProps} active={false} />);
 
       const toggle = screen.getByRole('switch');
       expect(toggle).not.toBeChecked();
 
       // Re-render with same props
-      rerender(<ActiveToggle {...defaultProps} initialActive={false} />);
+      rerender(<ActiveToggle {...defaultProps} active={false} />);
 
       // State should be maintained
       expect(toggle).not.toBeChecked();

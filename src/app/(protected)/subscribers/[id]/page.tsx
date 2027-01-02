@@ -74,8 +74,9 @@ export default function SubscriberDetailPage() {
         />
       )}
 
-      {/* Detail */}
-      {!isLoading && !error && subscriber && (
+      {/* Detail — 取り直しに失敗しても外さない。外すと TokenSection ごと、一度しか
+          出ない購読 URL のダイアログが消える(D-5) */}
+      {subscriber && (
         <div className="mx-auto w-full max-w-3xl space-y-5">
           {/* Profile panel */}
           <Card>

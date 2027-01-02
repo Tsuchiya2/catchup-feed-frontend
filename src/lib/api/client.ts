@@ -47,7 +47,10 @@ interface RequestOptions {
    */
   requiresAuth?: boolean;
   timeout?: number;
-  /** Retry configuration (set to false to disable retries) */
+  /**
+   * Retry configuration for GET (set to false to disable retries). Writes are
+   * never retried, whatever is given here.
+   */
   retry?: RetryConfig | false;
 }
 
@@ -223,9 +226,10 @@ class ApiClient {
       retry = {},
     } = options;
 
-    // Determine retry configuration
+    // Only GET is retried. A failed write may still have been applied with just
+    // the response lost, so sending it again could register it twice.
     const retryConfig: Required<RetryConfig> | null =
-      retry === false ? null : { ...DEFAULT_RETRY_CONFIG, ...retry };
+      retry === false || method !== 'GET' ? null : { ...DEFAULT_RETRY_CONFIG, ...retry };
     const maxAttempts = retryConfig ? retryConfig.maxRetries + 1 : 1;
 
     let lastError: unknown;

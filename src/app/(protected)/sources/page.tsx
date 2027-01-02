@@ -119,6 +119,13 @@ function SourcesPageContent() {
       // Return context with previous value
       return { previousSources };
     },
+    onSuccess: (_data, { id, active }) => {
+      // Covers the search results too, and a refetch during the request that
+      // put the old value back. The switch reads this as soon as we settle.
+      queryClient.setQueriesData<Source[]>({ queryKey: ['sources'] }, (old) =>
+        old?.map((source) => (source.id === id ? { ...source, active } : source))
+      );
+    },
     onError: (err, variables, context) => {
       // Rollback to previous value on error
       if (context?.previousSources) {

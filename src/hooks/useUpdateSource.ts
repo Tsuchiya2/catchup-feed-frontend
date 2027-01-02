@@ -35,7 +35,7 @@ interface UseUpdateSourceReturn {
  * Provides mutation function with optimistic updates and automatic cache invalidation.
  * On mutation start, optimistically updates the cache with the new values.
  * On error, rolls back to the previous state.
- * On success, invalidates the ['sources'] cache to refresh from the server.
+ * Either way, invalidates the ['sources'] cache to refresh from the server.
  *
  * @returns Mutation function, loading state, error, and reset function
  *
@@ -111,7 +111,8 @@ export function useUpdateSource(): UseUpdateSourceReturn {
         queryClient.setQueryData(['sources'], context.previousSources);
       }
     },
-    onSuccess: () => {
+    // Also on failure: the write may have been applied with only its response lost.
+    onSettled: () => {
       // Invalidate sources cache to refresh from server
       queryClient.invalidateQueries({ queryKey: ['sources'] });
     },

@@ -34,8 +34,13 @@ test.describe('別の端末で変更された項目', () => {
     });
   });
 
-  for (const path of ['/subscribers', '/subscribers/1']) {
-    test(`友人の名前を変えても、メールアドレスとメモの変更は残る(${path})`, async ({
+  for (const { path, refetch } of [
+    { path: '/subscribers', refetch: true },
+    { path: '/subscribers', refetch: false },
+    { path: '/subscribers/1', refetch: true },
+    { path: '/subscribers/1', refetch: false },
+  ]) {
+    test(`友人の名前を変えても、メールアドレスとメモの変更は残る(${path}、途中の取り直し${refetch ? 'あり' : 'なし'})`, async ({
       page,
       api,
     }) => {
@@ -43,9 +48,11 @@ test.describe('別の端末で変更された項目', () => {
       await page.getByRole('button', { name: /^(友人を編集: Alice|編集)$/ }).click();
 
       Object.assign(api.subscribers[0], { email: 'new@example.test', note: 'new note' });
-      // 取り直しで画面の控えが新しくなっても、編集した項目の判定は変わらない。
-      await page.evaluate(() => window.dispatchEvent(new Event('online')));
-      await page.waitForTimeout(300);
+      if (refetch) {
+        // 取り直しで画面の控えが新しくなっても、編集した項目の判定は変わらない。
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        await page.waitForTimeout(300);
+      }
       await page.getByTestId('subscriber-name-input').fill('Alicia');
       await page.getByTestId('subscriber-save-button').click();
 

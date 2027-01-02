@@ -20,6 +20,10 @@ export const ERROR_MESSAGES = {
   CATEGORY_REQUIRED: 'Category is required',
   CATEGORY_MAX_LENGTH: 'Maximum 100 characters allowed',
   LANG_MAX_LENGTH: 'Maximum 20 characters allowed',
+  LATEST_UNAVAILABLE:
+    '最新の内容を取得できなかったため、保存していません。もう一度お試しください。',
+  VIEWER_NOT_FOUND:
+    'この視聴者は見つかりませんでした。すでに削除されている可能性があります。一覧を確認してください。',
 } as const;
 
 /**

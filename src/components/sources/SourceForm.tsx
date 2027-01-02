@@ -44,7 +44,10 @@ export interface SourceFormProps {
   mode: 'create' | 'edit';
   /** Initial form data (for edit mode) */
   initialData?: SourceFormData;
-  /** Callback when form is submitted with valid data */
+  /**
+   * Callback when form is submitted with valid data. `edited` holds only the
+   * fields the user touched, and is what edit mode saves.
+   */
   onSubmit: (data: SourceFormData, edited: Partial<SourceFormData>) => Promise<void>;
   /** Whether a submission is in progress */
   isLoading: boolean;

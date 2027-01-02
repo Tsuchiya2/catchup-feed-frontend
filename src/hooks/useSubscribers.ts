@@ -26,6 +26,7 @@ import {
   revokeToken,
 } from '@/lib/api/endpoints/subscribers';
 import type { Subscriber, SubscriberInput, FeedToken, IssuedFeedToken } from '@/types/api';
+import { ERROR_MESSAGES } from '@/utils/errorMessages';
 import type { SubscriberFormData } from '@/utils/validation/subscriberValidation';
 
 /**
@@ -106,6 +107,11 @@ export function useUpdateSubscriber() {
   const mutation = useMutation({
     mutationFn: async ({ id, edited }: { id: number; edited: Partial<SubscriberFormData> }) => {
       const latest = await getSubscriber(id, { retry: false });
+      // The client returns undefined for an empty or malformed 200 body.
+      // Sending a PUT without the current values would clear email and note.
+      if (latest?.id !== id) {
+        throw new Error(ERROR_MESSAGES.LATEST_UNAVAILABLE);
+      }
       const { name, email, note } = { ...latest, ...edited };
       return updateSubscriber(id, { name, email: email || null, note: note || null });
     },

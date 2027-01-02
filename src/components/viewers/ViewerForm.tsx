@@ -20,7 +20,8 @@ export interface ViewerFormProps {
   /** Initial form data (for edit mode; password should be '') */
   initialData?: ViewerFormData;
   /**
-   * Callback when the form is submitted with valid data. In edit mode an
+   * Callback when the form is submitted with valid data. `edited` holds only
+   * the fields the user touched, and is what edit mode saves. In edit mode an
    * empty password means "keep the current password" (the caller must omit
    * the password key from the PUT body).
    */

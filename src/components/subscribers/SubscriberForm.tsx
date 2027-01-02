@@ -22,8 +22,9 @@ export interface SubscriberFormProps {
   initialData?: SubscriberFormData;
   /**
    * Callback when the form is submitted with valid data.
-   * Receives ALL fields — PUT /subscribers/:id is a full replacement,
-   * so edit mode must always send the complete state.
+   * `data` holds all fields; `edited` holds only the ones the user touched.
+   * Edit mode must save `edited` alone: the other values in `data` are from
+   * when the form opened and may be stale (see useUpdateSubscriber).
    */
   onSubmit: (data: SubscriberFormData, edited: Partial<SubscriberFormData>) => Promise<void>;
   /** Whether a submission is in progress */
